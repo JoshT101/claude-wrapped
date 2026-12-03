@@ -149,6 +149,9 @@ footer a { color: var(--muted); text-decoration: none; }
   #player .story { --story-h: calc(100svh - 120px); }
 }
 
+/* ?fps overlay (dev check only) */
+.fps { position: fixed; top: 8px; left: 8px; z-index: 9; font: 700 13px ui-monospace, monospace; background: #000; color: #0f0; padding: 4px 8px; border-radius: 6px; font-variant-numeric: tabular-nums; }
+
 /* very narrow (a small phone at 200% zoom): the label gets the arrow disc's room */
 @media (max-width: 260px) { .b .arr { display: none; } .b { padding-right: 22px; } }
 

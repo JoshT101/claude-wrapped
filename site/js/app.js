@@ -231,5 +231,18 @@ async function startSample() {
   if (!recap) startPlayer(null, { loop: true });   // silent and looping until they make their own
 }
 
+// ?fps shows the live frame rate, for checking playback on phones before launch
+if (new URLSearchParams(location.search).has('fps')) {
+  const box = el('output', { class: 'fps' });
+  document.body.append(box);
+  let frames = 0, since = performance.now();
+  const tick = now => {
+    frames++;
+    if (now - since >= 1000) { box.textContent = `${Math.round(frames * 1000 / (now - since))} fps`; frames = 0; since = now; }
+    requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+}
+
 if (window.__RECAP_TEST__) startFromTest(window.__RECAP_TEST__.recap);
 else sampleReady = startSample();
