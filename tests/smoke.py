@@ -261,6 +261,89 @@ def exports_pngs(page):
     assert all(s == ['image/png', 1080, 1920] for s in sizes), sizes
 
 
+# ---------- screens (real flow, no test hook) ----------
+
+IG_UA = ('Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) '
+         'Mobile/15E148 Instagram 357.0.0.25.101 (iPhone16,2; iOS 18_1; en_AU; en-AU; scale=3.00; 1290x2796; 654321)')
+CHROME_UA = ('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) '
+             'Chrome/131.0.0.0 Safari/537.36')
+
+
+def paste_and_review(page, text):
+    """From the landing screen, paste a reply and land on the review screen."""
+    page.get_by_role('button', name='Paste the reply').click()
+    page.get_by_label("Claude's reply").fill(text)
+    page.get_by_role('button', name='Make my recap').click()
+
+
+@check
+def full_flow(page):
+    open_page(page)
+    page.get_by_role('button', name='Copy prompt').click()
+    got = page.evaluate("async () => [await navigator.clipboard.readText(), (await import('/js/prompt.js')).PROMPT]")
+    # Windows hands the clipboard back with CRLF line endings; the text is otherwise identical
+    assert got[0].replace('\r\n', '\n') == got[1], f'clipboard holds {len(got[0])} chars, prompt is {len(got[1])}: {got[0][:80]!r}'
+    paste_and_review(page, (FIXTURES / 'reply-with-prose.txt').read_text(encoding='utf-8'))
+    page.get_by_role('switch', name='Show Tokens').click()
+    page.get_by_role('button', name='Play my recap').click()
+    page.wait_for_function('() => document.querySelectorAll("#progress span").length === 9', timeout=15000)
+    assert page.locator('#player').is_visible()
+
+
+@check
+def in_app_banner(page):
+    open_page(page, ua=IG_UA)
+    assert page.locator('#inapp').is_visible(), 'banner hidden in Instagram'
+    page.context.clear_cookies()
+    other = page.context.new_page()
+    open_page(other, ua=CHROME_UA)
+    assert not other.locator('#inapp').is_visible(), 'banner shown in desktop Chrome'
+    other.close()
+
+
+@check
+def bad_paste(page):
+    open_page(page)
+    paste_and_review(page, 'hello')
+    err = page.locator('#paste-error').inner_text().strip()
+    assert err == "That doesn't look like a recap. Paste Claude's whole reply.", err
+    body = page.locator('body').inner_text()
+    assert 'Error' not in body and ' at ' not in err, body[:300]
+    assert page.locator('#paste').is_visible()
+
+
+@check
+def no_innerhtml(page):
+    evil = '<img src=x onerror=alert(1)>'
+    recap = json.loads((FIXTURES / 'claude-code.json').read_text(encoding='utf-8'))
+    recap['topTopics'][0]['topic'] = evil
+    open_page(page)
+    paste_and_review(page, json.dumps(recap))
+    page.locator('#review').wait_for(state='visible')
+    assert page.evaluate('() => document.querySelectorAll("img").length') == 0
+    assert evil in page.locator('#review').inner_text()
+
+
+@check
+def phone_fits(page):
+    page.set_viewport_size({'width': 390, 'height': 844})
+    open_page(page)
+    wide = lambda: page.evaluate('() => document.documentElement.scrollWidth')
+    seen = {'landing': wide()}
+    page.get_by_role('button', name='Paste the reply').click()
+    seen['paste'] = wide()
+    page.get_by_label("Claude's reply").fill((FIXTURES / 'reply-with-prose.txt').read_text(encoding='utf-8'))
+    page.get_by_role('button', name='Make my recap').click()
+    seen['review'] = wide()
+    page.get_by_role('button', name='Play my recap').click()
+    page.locator('#player').wait_for(state='visible')
+    seen['player'] = wide()
+    page.get_by_role('button', name='Save', exact=True).click()
+    page.locator('#save').wait_for(state='visible')
+    seen['save'] = wide()
+    assert all(w == 390 for w in seen.values()), seen
+
+
 # ---------- runner ----------
 
 def run(names):

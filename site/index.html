@@ -4,23 +4,116 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Claude recap</title>
+  <meta name="description" content="Your 2026 with Claude, as a story you can post. Unofficial.">
+  <meta name="theme-color" content="#161617">
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
 <body>
+  <!-- Instagram, X and TikTok open links in their own browser, which blocks saving files -->
+  <p id="inapp" class="banner" hidden>Saving doesn't work inside this app. Open this page in Safari or Chrome.</p>
+
   <main>
-    <section id="landing"></section>
-    <section id="paste" hidden></section>
-    <section id="review" hidden></section>
-    <section id="player" hidden>
-      <div class="story">
-        <div id="progress" class="progress" aria-hidden="true"></div>
-        <canvas id="stage" width="1080" height="1920" aria-label="Your recap, playing as a story"></canvas>
+    <!-- 1 Landing: the pitch, the prompt and a sample recap playing -->
+    <section id="landing" class="screen landing">
+      <div class="intro">
+        <h1>Claude recap</h1>
+        <p class="pitch">Your 2026 with Claude, as a story you can post.</p>
+
+        <button id="copy-prompt" class="b light copy-btn" type="button">
+          <span class="lab">Copy prompt</span>
+          <span class="disc" aria-hidden="true">
+            <svg class="i-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/></svg>
+            <svg class="i-tick" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 5 5L20 7"/></svg>
+          </span>
+          <span class="tag" aria-hidden="true">Copied</span>
+        </button>
+
+        <ul class="where">
+          <li><b>Paste into Claude Code</b><small>Counts your real numbers</small></li>
+          <li><b>Paste into a new claude.ai chat</b><small>Claude estimates from your chats</small></li>
+        </ul>
+
+        <button id="to-paste" class="b ghost" type="button"><span class="lab">Paste the reply</span><span class="arr" aria-hidden="true"></span></button>
+
+        <details class="how">
+          <summary>How this works</summary>
+          <p>No accounts. Nothing stored. The page can't send data anywhere, and the browser enforces that. Your recap is built on your device from Claude's reply.</p>
+        </details>
+      </div>
+      <figure class="sample">
+        <div class="slot">
+          <!-- the story frame; it moves into whichever screen shows it -->
+          <div id="story" class="story">
+            <div id="progress" class="progress" aria-hidden="true"></div>
+            <canvas id="stage" width="1080" height="1920" aria-label="A recap, playing as a story"></canvas>
+          </div>
+        </div>
+        <figcaption>Sample recap</figcaption>
+      </figure>
+    </section>
+
+    <!-- 2 Paste -->
+    <section id="paste" class="screen narrow" hidden>
+      <button class="back" type="button" data-to="landing">Back</button>
+      <h2>Paste Claude's reply</h2>
+      <form id="paste-form" class="f" novalidate>
+        <textarea id="reply" placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        <label for="reply">Claude's reply</label>
+        <div class="msg"><span id="paste-error" role="alert"></span></div>
+      </form>
+      <button id="make" class="b light wide" type="submit" form="paste-form"><span class="lab">Make my recap</span><span class="arr" aria-hidden="true"></span></button>
+    </section>
+
+    <!-- 3 Review: one switch per slide, cost first -->
+    <section id="review" class="screen narrow" hidden>
+      <button class="back" type="button" data-to="paste">Back</button>
+      <h2>Pick your slides</h2>
+      <div id="slide-list" class="card"></div>
+      <button id="play" class="b light wide" type="button"><span class="lab">Play my recap</span><span class="arr" aria-hidden="true"></span></button>
+    </section>
+
+    <!-- 4 Player -->
+    <section id="player" class="screen" hidden>
+      <div class="slot"></div>
+      <div class="controls">
+        <button id="mute" class="icon-btn" type="button" aria-label="Mute music" aria-pressed="false">
+          <svg class="i-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+          <svg class="i-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>
+        </button>
+        <button id="to-save" class="b light" type="button"><span class="lab">Save</span><span class="arr" aria-hidden="true"></span></button>
       </div>
     </section>
-    <section id="save" hidden></section>
+
+    <!-- 5 Save -->
+    <section id="save" class="screen narrow" hidden>
+      <button class="back" type="button" data-to="player">Back to recap</button>
+      <h2>Save your recap</h2>
+      <div class="card">
+        <div class="row">
+          <div><b>Video</b><small id="video-detail"></small></div>
+          <button id="save-video" class="b light small" type="button"><span class="lab">Save video</span></button>
+        </div>
+        <div id="video-progress" class="bar" hidden><i></i></div>
+        <p id="keep-open" class="note" hidden>Keep this screen open</p>
+        <p id="video-note" class="note" hidden></p>
+        <div class="row">
+          <div><b>Images</b><small id="images-detail"></small></div>
+          <button id="save-images" class="b ghost small" type="button"><span class="lab">Save images</span></button>
+        </div>
+      </div>
+    </section>
   </main>
+
+  <footer>
+    <a href="https://x.com/jjtresidder" rel="noopener" target="_blank">@jjtresidder</a>
+    <span>Unofficial. Not made by Anthropic.</span>
+  </footer>
+
+  <!-- the arrow drawn into each button disc -->
+  <template id="arrow"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></template>
+
   <script src="vendor/bg.js"></script>
   <script src="vendor/heatmap-field.js"></script>
   <script type="module" src="js/app.js"></script>

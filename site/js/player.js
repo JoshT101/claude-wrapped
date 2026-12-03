@@ -4,7 +4,7 @@ import { SLIDE_SECONDS } from './slides.js';
 const HOLD_MS = 250;        // a press this long pauses instead of skipping
 const SETTLE = .8;          // playback stops this long before the end, on the share card's settled frame
 
-export function createPlayer(renderer, { canvas, progressEl, music }) {
+export function createPlayer(renderer, { canvas, progressEl, music, onEnd }) {
   const audio = music?.element ?? null;
   const end = () => Math.max(0, renderer.duration - SETTLE);
   let t = 0, playing = false, startedAt = 0, startT = 0, raf = 0, held = false, pressAt = 0, lastSync = 0, fading = 0;
@@ -36,6 +36,7 @@ export function createPlayer(renderer, { canvas, progressEl, music }) {
   function stopAtEnd() {
     playing = false; t = end();
     if (audio && !audio.paused) fadeOut();
+    onEnd?.();
   }
 
   function fadeOut() {

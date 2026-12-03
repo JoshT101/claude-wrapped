@@ -1,24 +1,229 @@
-// App entry. Screens are wired up in Task 9.
+// App entry: five screens (landing, paste, review, player, save) around one renderer and one canvas.
 import { parseReply } from './parse.js';
-import { planSlides } from './slides.js';
+import { planSlides, slideTitle, SLIDE_SECONDS } from './slides.js';
 import { createRenderer } from './renderer.js';
 import { createPlayer } from './player.js';
 import { loadMusic } from './audio.js';
-import { MUSIC_URL } from './config.js';
+import { exportVideo, exportPngs } from './export.js';
+import { saveFiles, inAppBrowser } from './save.js';
+import { PROMPT } from './prompt.js';
+import { MUSIC_URL, YEAR } from './config.js';
+import { fmtBig, fmtCount, fmtDuration, fmtHour, fmtUSD, plural } from './derive.js';
+import { $, el, rollLabel, fillArrows } from './ui.js';
 
-const $ = id => document.getElementById(id);
+const SCREENS = ['landing', 'paste', 'review', 'player', 'save'];
+const story = $('story'), stage = $('stage');
+const renderer = createRenderer(stage);
 
-// Smoke tests inject a recap before the page loads and skip straight to the player.
+let player = null;          // the running player (sample on landing, theirs after 'Play my recap')
+let recap = null;           // the parsed reply
+let hidden = new Set();     // slide ids switched off on the review screen
+let music = null;           // { element, buffer } once loaded
+let musicLoading = null;
+let muted = false;
+let sampleReady = null;     // resolves when the sample recap has loaded into the renderer
+let video = null, images = null;   // finished exports, waiting for a second tap to share
+
+// ---------- screens ----------
+
+function show(id) {
+  for (const s of SCREENS) $(s).hidden = s !== id;
+  const slot = $(id).querySelector('.slot');
+  if (slot) slot.append(story);
+  window.scrollTo(0, 0);
+}
+
+function startPlayer(withMusic, { loop = false, autoplay = true } = {}) {
+  player?.destroy();
+  const p = createPlayer(renderer, {
+    canvas: stage, progressEl: $('progress'), music: withMusic,
+    // the landing sample starts again after a short rest on its last frame
+    onEnd: loop ? () => setTimeout(() => { if (player === p) p.play(); }, 1500) : null,
+  });
+  player = p;
+  if (withMusic) p.muted = muted;
+  if (autoplay) p.play();
+  return p;
+}
+
+// Fetch the track once the visitor is heading for their own recap, not on every landing.
+const fetchMusic = () => (musicLoading ??= loadMusic(MUSIC_URL).then(m => (music = m)));
+
+// iOS only lets audio start inside a tap. Starting and stopping the element here unlocks it for later.
+function unlockAudio() {
+  const a = music?.element;
+  if (!a) return;
+  a.muted = true;
+  a.play().then(() => { a.pause(); a.muted = muted; }).catch(() => { a.muted = muted; });
+}
+
+// ---------- 1 landing ----------
+
+let copiedTimer = 0;
+$('copy-prompt').addEventListener('click', () => {
+  navigator.clipboard?.writeText(PROMPT).catch(() => {});
+  $('copy-prompt').classList.add('copied');
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => $('copy-prompt').classList.remove('copied'), 2000);
+  fetchMusic();
+});
+$('to-paste').addEventListener('click', () => { fetchMusic(); show('paste'); $('reply').focus(); });
+
+// ---------- 2 paste ----------
+
+$('paste-form').addEventListener('submit', e => {
+  e.preventDefault();
+  unlockAudio();
+  const f = $('paste-form'), result = parseReply($('reply').value);
+  if (!result.ok) {
+    $('paste-error').textContent = result.error;
+    f.classList.add('bad');
+    f.classList.remove('shake'); void f.offsetWidth; f.classList.add('shake');
+    return;
+  }
+  f.classList.remove('bad');
+  recap = result.recap;
+  hidden = new Set();
+  buildReview();
+  show('review');
+});
+$('reply').addEventListener('input', () => $('paste-form').classList.remove('bad'));
+
+// ---------- 3 review ----------
+
+// what each slide will say, in a few words, so people know what they're switching off
+function preview(s) {
+  const d = s.data;
+  switch (s.id) {
+    case 'volume': return `${fmtCount(d.messages)} messages`;
+    case 'rhythm': return d.peakHour !== null ? `Busiest at ${fmtHour(d.peakHour)}` : 'Your day by the hour';
+    case 'streak': return plural(d.longestStreakDays, 'day', 'days');
+    case 'models': return d.models.map(m => m.name).join(', ');
+    case 'tokens': return `${fmtBig(d.tokens)} tokens`;
+    case 'longest': return fmtDuration(d.minutes);
+    case 'topics': return d.topics.map(t => t.topic).join(', ');
+    case 'award': return d.title;
+    default: return '';
+  }
+}
+
+function buildReview() {
+  const rows = [];
+  if (recap.apiCostUSD) rows.push(['cost', `${fmtUSD(recap.apiCostUSD)} of API usage`]);
+  for (const s of planSlides(recap, new Set())) {
+    if (s.id !== 'intro' && s.id !== 'share') rows.push([s.id, preview(s)]);
+  }
+  $('slide-list').replaceChildren(...rows.map(([id, detail]) => {
+    const sw = el('input', { class: 'sw', type: 'checkbox', role: 'switch', 'aria-label': `Show ${slideTitle(id)}`, checked: true });
+    const row = el('label', { class: 'row' }, el('div', {}, el('b', { text: slideTitle(id) }), el('small', { text: detail })), sw);
+    sw.addEventListener('change', () => {
+      if (sw.checked) hidden.delete(id); else hidden.add(id);
+      row.classList.toggle('off', !sw.checked);
+    });
+    return row;
+  }));
+}
+
+$('play').addEventListener('click', async () => {
+  unlockAudio();
+  $('play').disabled = true;
+  player?.destroy(); player = null;
+  await sampleReady;
+  await Promise.all([renderer.load(planSlides(recap, hidden), recap), fetchMusic()]);
+  video = images = null;
+  setLabel($('save-video'), 'Save video'); setLabel($('save-images'), 'Save images');
+  show('player');
+  startPlayer(music);
+  $('play').disabled = false;
+});
+
+// ---------- 4 player ----------
+
+$('mute').addEventListener('click', () => {
+  muted = !muted;
+  $('mute').setAttribute('aria-pressed', muted);
+  $('mute').setAttribute('aria-label', muted ? 'Play music' : 'Mute music');
+  if (player) player.muted = muted;
+});
+
+$('to-save').addEventListener('click', () => {
+  player?.destroy(); player = null;   // stop live playback so exports have the canvas to themselves
+  $('video-detail').textContent = `${Math.round(renderer.duration)} s, with music`;
+  $('images-detail').textContent = plural(Math.round(renderer.duration / SLIDE_SECONDS), 'image', 'images');
+  show('save');
+});
+
+// ---------- 5 save ----------
+
+const canShareFiles = files => !!navigator.canShare?.({ files });
+function setLabel(btn, text) { rollLabel(btn.querySelector('.lab'), text); }
+
+$('save-video').addEventListener('click', async () => {
+  const btn = $('save-video');
+  if (video) { await saveFiles(video); return; }   // second tap on a phone opens the share sheet
+  btn.disabled = true;
+  $('video-note').hidden = true;
+  $('video-progress').hidden = false; $('keep-open').hidden = false;
+  const fill = $('video-progress').firstElementChild;
+  try {
+    const out = await exportVideo(renderer, music?.buffer ?? null, (f, total) => fill.style.setProperty('width', `${(f / total) * 100}%`));
+    const file = [new File([out.blob], `claude-recap-${YEAR}.mp4`, { type: 'video/mp4' })];
+    if (!out.hasAudio) { $('video-note').textContent = "This browser can't add music, so the video is silent."; $('video-note').hidden = false; }
+    // a phone's share sheet needs a fresh tap after a long export, so the button becomes 'Share video'
+    if (canShareFiles(file)) { video = file; setLabel(btn, 'Share video'); }
+    else await saveFiles(file);
+  } catch (err) {
+    $('video-note').textContent = err.message === 'no-h264'
+      ? 'Open in Safari or Chrome to save the video.'
+      : "The video didn't save. Try again, or save the images.";
+    $('video-note').hidden = false;
+  } finally {
+    btn.disabled = false;
+    $('video-progress').hidden = true; $('keep-open').hidden = true;
+    fill.style.setProperty('width', '0');
+  }
+});
+
+$('save-images').addEventListener('click', async () => {
+  const btn = $('save-images');
+  if (images) { await saveFiles(images); return; }
+  btn.disabled = true;
+  const blobs = await exportPngs(renderer);
+  const files = blobs.map((b, i) => new File([b], `claude-recap-${YEAR}-${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
+  btn.disabled = false;
+  if (canShareFiles(files)) { images = files; setLabel(btn, 'Share images'); }
+  else await saveFiles(files);
+});
+
+// back buttons
+document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => {
+  const to = b.dataset.to;
+  show(to);
+  if (to === 'player') startPlayer(music);
+}));
+
+// ---------- start ----------
+
+document.querySelectorAll('.lab').forEach(l => rollLabel(l));
+fillArrows();
+$('inapp').hidden = !inAppBrowser(navigator.userAgent);
+
+// Smoke tests inject a recap before the page loads and skip straight to a paused player.
 // Nothing a visitor does can set this.
 async function startFromTest(raw) {
-  const { recap } = parseReply(JSON.stringify(raw));
+  recap = parseReply(JSON.stringify(raw)).recap;
   const slides = planSlides(recap, new Set());
-  for (const id of ['landing', 'paste', 'review', 'save']) $(id).hidden = true;
-  $('player').hidden = false;
-  const renderer = createRenderer($('stage'));
-  const [music] = await Promise.all([loadMusic(MUSIC_URL), renderer.load(slides, recap)]);
-  const player = createPlayer(renderer, { canvas: $('stage'), progressEl: $('progress'), music });
+  show('player');
+  [music] = await Promise.all([loadMusic(MUSIC_URL), renderer.load(slides, recap)]);
+  startPlayer(music, { autoplay: false });
   window.__recap = { renderer, player, music, recap, slides, ready: true };
 }
 
+async function startSample() {
+  const sample = parseReply(await (await fetch('assets/sample.json')).text()).recap;
+  await renderer.load(planSlides(sample, new Set()), sample);
+  if (!recap) startPlayer(null, { loop: true });   // silent and looping until they make their own
+}
+
 if (window.__RECAP_TEST__) startFromTest(window.__RECAP_TEST__.recap);
+else sampleReady = startSample();
