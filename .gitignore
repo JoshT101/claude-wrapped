@@ -1,3 +1,5 @@
 tests/private/
 node_modules/
 .shots/
+.workflows/
+__pycache__/

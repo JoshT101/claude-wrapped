@@ -67,8 +67,11 @@ h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 1
 .icon-btn { width: 48px; height: 48px; border-radius: 99px; display: grid; place-items: center; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); transition: transform min(calc(.2s * var(--tm)), var(--tcap)) var(--expo); }
 .icon-btn:active { transform: scale(.97); }
 .icon-btn svg { width: 20px; height: 20px; }
-.icon-btn .i-off, .icon-btn[aria-pressed=true] .i-on { display: none; }
-.icon-btn[aria-pressed=true] .i-off { display: block; }
+.icon-btn { position: relative; }
+/* mute: the two icons cross-blur like the copy tick (copy-chip.html) */
+.icon-btn svg { position: absolute; transition: opacity min(calc(.2s * var(--tm)), var(--tcap)), filter min(calc(.3s * var(--tm)), var(--tcap)), transform min(calc(.4s * var(--tm)), var(--tcap)) var(--spring); }
+.icon-btn .i-off, .icon-btn[aria-pressed=true] .i-on { opacity: 0; transform: scale(.9); filter: blur(4px); }
+.icon-btn[aria-pressed=true] .i-off { opacity: 1; transform: none; filter: none; }
 
 /* ---------- landing ---------- */
 .landing { --story-h: min(680px, calc(100svh - 140px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--story-h) * 9 / 16)); gap: 48px; align-items: center; min-height: calc(100svh - 120px); }
@@ -89,7 +92,7 @@ h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 1
 #stage { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: var(--r); background: #232325; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
 .progress { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 1; pointer-events: none; }
 .progress span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .28); overflow: hidden; }
-.progress i { display: block; height: 100%; width: 0; background: #fff; }
+.progress i { display: block; height: 100%; background: #fff; transform: scaleX(0); transform-origin: left; }
 .controls { display: flex; justify-content: center; gap: 10px; margin-top: 14px; }
 
 /* ---------- paste (float-input.html, as a big text box) ---------- */
@@ -115,6 +118,10 @@ h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 1
 .row b { display: block; font-weight: 700; font-size: 15px; }
 .row small { display: block; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
 .row.off b, .row.off small { color: var(--faint); }
+/* review rows arrive top to bottom, 35 ms apart */
+#slide-list .row { animation: arrive min(calc(.35s * var(--tm)), var(--tcap)) var(--expo) backwards; animation-delay: calc(min(var(--i, 0), 6) * 35ms); }
+#review.screen { animation-name: fade; }   /* the rows carry the movement, so the screen only fades */
+.row b, .row small { transition: color min(calc(.2s * var(--tm)), var(--tcap)) ease; }
 .sw { appearance: none; -webkit-appearance: none; position: relative; width: 46px; height: 28px; border-radius: 99px; background: var(--strong); cursor: pointer; flex: none; transition: background min(calc(.3s * var(--tm)), var(--tcap)); }
 .sw::before { content: ''; position: absolute; left: 3px; top: 3px; width: 22px; height: 22px; border-radius: 99px; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .18); transition: transform min(calc(.45s * var(--tm)), var(--tcap)) var(--spring), width min(calc(.2s * var(--tm)), var(--tcap)) var(--expo); }
 .sw:active::before { width: 28px; }
@@ -123,7 +130,7 @@ h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; margin: 14px 0 1
 .sw:checked:active::before { transform: translateX(12px); }
 
 .bar { height: 4px; border-radius: 2px; background: var(--soft); overflow: hidden; margin: 0 0 10px; }
-.bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.bar i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s linear; }
 .note { color: var(--muted); font-size: 13px; margin: -4px 0 12px; }
 
 footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); color: var(--faint); font-size: 13px; }
@@ -139,7 +146,13 @@ footer a { color: var(--muted); text-decoration: none; }
   #player .story { --story-h: calc(100svh - 120px); }
 }
 
+/* very narrow (a small phone at 200% zoom): the label gets the arrow disc's room */
+@media (max-width: 260px) { .b .arr { display: none; } .b { padding-right: 22px; } }
+
 /* reduced motion is gentler, not zero (kit.css) */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-property: opacity, color, background-color, border-color, box-shadow, filter !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+  /* screens and rows still fade in, they just don't move */
+  .screen, #slide-list .row { animation-name: fade !important; animation-duration: min(calc(.35s * var(--tm)), var(--tcap)) !important; }
 }
+@keyframes fade { from { opacity: 0; } }

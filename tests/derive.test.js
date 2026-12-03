@@ -11,6 +11,7 @@ test('big numbers read as words', () => {
   assert.equal(fmtBig(2140000000), '2.1 billion');
   assert.equal(fmtBig(312400000), '312 million');
   assert.equal(fmtBig(48200), '48,200');
+  assert.equal(fmtBig(9_900_000_000_000), '9.9 trillion');   // the parser allows up to 1e13 tokens
 });
 
 test('cost is in US dollars, rounded', () => assert.equal(fmtUSD(4312.6), 'US$4,313'));
@@ -25,6 +26,7 @@ test('hours read naturally', () => {
 test('durations', () => {
   assert.equal(fmtDuration(412), '6 h 52 min');
   assert.equal(fmtDuration(45), '45 min');
+  assert.equal(fmtDuration(99_999), '1,666 h 39 min');
 });
 
 test('plural', () => assert.equal(plural(1, 'session', 'sessions'), '1 session'));

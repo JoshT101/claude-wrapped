@@ -25,7 +25,8 @@ export function createPlayer(renderer, { canvas, progressEl, music, onEnd }) {
     t = Math.min(now(), end());
     if (playing && t >= end()) stopAtEnd();
     renderer.render(t);
-    fills.forEach((f, i) => { f.style.width = Math.min(1, Math.max(0, (t - i * SLIDE_SECONDS) / SLIDE_SECONDS)) * 100 + '%'; });
+    // transform, not width: no layout per frame
+    fills.forEach((f, i) => { f.style.transform = `scaleX(${Math.min(1, Math.max(0, (t - i * SLIDE_SECONDS) / SLIDE_SECONDS))})`; });
     // the clock leads; pull the music back if it drifts
     if (audio && playing && !held && performance.now() - lastSync > 1000) {
       lastSync = performance.now();

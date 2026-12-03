@@ -22,9 +22,9 @@ export const isEstimated = recap => recap.source === 'memory' || recap.source ==
 
 export const fmtCount = n => count.format(n);
 
-// 2.1 billion, 312 million, 4.5 million, 48,200
+// 9.9 trillion, 2.1 billion, 312 million, 4.5 million, 48,200
 export function fmtBig(n) {
-  for (const [size, word] of [[1e9, 'billion'], [1e6, 'million']]) {
+  for (const [size, word] of [[1e12, 'trillion'], [1e9, 'billion'], [1e6, 'million']]) {
     if (n >= size) {
       const v = n / size;
       return (v >= 100 ? count.format(Math.round(v)) : oneDecimal.format(v)) + ' ' + word;
@@ -44,7 +44,7 @@ export function fmtHour(h) {
 export function fmtDuration(minutes) {
   const h = Math.floor(minutes / 60), m = minutes % 60;
   if (!h) return `${m} min`;
-  return m ? `${h} h ${m} min` : `${h} h`;
+  return m ? `${count.format(h)} h ${m} min` : `${count.format(h)} h`;
 }
 
 export const plural = (n, one, many) => `${count.format(n)} ${n === 1 ? one : many}`;

@@ -16,9 +16,9 @@ export function el(tag, attrs = {}, ...children) {
 }
 
 // Roll-button labels (jjt-canvas roll-button.html): each letter becomes a window holding it twice,
-// so hover can roll a fresh copy up from below. The accessible name stays the whole word.
+// so hover can roll a fresh copy up from below. The button keeps the whole word as its accessible name.
 export function rollLabel(lab, text = lab.textContent) {
-  lab.setAttribute('aria-label', text);
+  lab.closest('button, a')?.setAttribute('aria-label', text);
   lab.replaceChildren(...[...text].map((c, i) => {
     const s = el('span', { 'aria-hidden': 'true', text: c === ' ' ? ' ' : c });
     s.dataset.c = s.textContent;

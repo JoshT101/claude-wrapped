@@ -8,7 +8,7 @@ import { exportVideo, exportPngs } from './export.js';
 import { saveFiles, inAppBrowser } from './save.js';
 import { PROMPT } from './prompt.js';
 import { MUSIC_URL, YEAR } from './config.js';
-import { fmtBig, fmtCount, fmtDuration, fmtHour, fmtUSD, plural } from './derive.js';
+import { fmtBig, fmtDuration, fmtHour, fmtUSD, plural } from './derive.js';
 import { $, el, rollLabel, fillArrows } from './ui.js';
 
 const SCREENS = ['landing', 'paste', 'review', 'player', 'save'];
@@ -95,11 +95,11 @@ $('reply').addEventListener('input', () => $('paste-form').classList.remove('bad
 function preview(s) {
   const d = s.data;
   switch (s.id) {
-    case 'volume': return `${fmtCount(d.messages)} messages`;
+    case 'volume': return plural(d.messages, 'message', 'messages');
     case 'rhythm': return d.peakHour !== null ? `Busiest at ${fmtHour(d.peakHour)}` : 'Your day by the hour';
     case 'streak': return plural(d.longestStreakDays, 'day', 'days');
     case 'models': return d.models.map(m => m.name).join(', ');
-    case 'tokens': return `${fmtBig(d.tokens)} tokens`;
+    case 'tokens': return d.tokens === 1 ? '1 token' : `${fmtBig(d.tokens)} tokens`;
     case 'longest': return fmtDuration(d.minutes);
     case 'topics': return d.topics.map(t => t.topic).join(', ');
     case 'award': return d.title;
@@ -113,9 +113,10 @@ function buildReview() {
   for (const s of planSlides(recap, new Set())) {
     if (s.id !== 'intro' && s.id !== 'share') rows.push([s.id, preview(s)]);
   }
-  $('slide-list').replaceChildren(...rows.map(([id, detail]) => {
+  $('slide-list').replaceChildren(...rows.map(([id, detail], i) => {
     const sw = el('input', { class: 'sw', type: 'checkbox', role: 'switch', 'aria-label': `Show ${slideTitle(id)}`, checked: true });
     const row = el('label', { class: 'row' }, el('div', {}, el('b', { text: slideTitle(id) }), el('small', { text: detail })), sw);
+    row.style.setProperty('--i', i);   // rows arrive one after another
     sw.addEventListener('change', () => {
       if (sw.checked) hidden.delete(id); else hidden.add(id);
       row.classList.toggle('off', !sw.checked);
@@ -148,7 +149,7 @@ $('mute').addEventListener('click', () => {
 
 $('to-save').addEventListener('click', () => {
   player?.destroy(); player = null;   // stop live playback so exports have the canvas to themselves
-  $('video-detail').textContent = `${Math.round(renderer.duration)} s, with music`;
+  $('video-detail').textContent = `${Math.round(renderer.duration)} s${music ? ', with music' : ''}`;
   $('images-detail').textContent = plural(Math.round(renderer.duration / SLIDE_SECONDS), 'image', 'images');
   show('save');
 });
@@ -166,7 +167,7 @@ $('save-video').addEventListener('click', async () => {
   $('video-progress').hidden = false; $('keep-open').hidden = false;
   const fill = $('video-progress').firstElementChild;
   try {
-    const out = await exportVideo(renderer, music?.buffer ?? null, (f, total) => fill.style.setProperty('width', `${(f / total) * 100}%`));
+    const out = await exportVideo(renderer, music?.buffer ?? null, (f, total) => fill.style.setProperty('transform', `scaleX(${f / total})`));
     const file = [new File([out.blob], `claude-recap-${YEAR}.mp4`, { type: 'video/mp4' })];
     if (!out.hasAudio) { $('video-note').textContent = "This browser can't add music, so the video is silent."; $('video-note').hidden = false; }
     // a phone's share sheet needs a fresh tap after a long export, so the button becomes 'Share video'
@@ -180,7 +181,7 @@ $('save-video').addEventListener('click', async () => {
   } finally {
     btn.disabled = false;
     $('video-progress').hidden = true; $('keep-open').hidden = true;
-    fill.style.setProperty('width', '0');
+    fill.style.setProperty('transform', 'scaleX(0)');
   }
 });
 
