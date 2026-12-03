@@ -3,3 +3,4 @@ node_modules/
 .shots/
 .workflows/
 __pycache__/
+.wrangler/
