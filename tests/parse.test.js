@@ -78,3 +78,31 @@ test('accepts other AIs', () => {
   assert.equal(r.ok, true);
   assert.equal(r.recap.ai, 'ChatGPT');
 });
+
+test('caps the AI and model names so they fit the card', () => {
+  const base = JSON.parse(fixture('claude-code.json'));
+  const long = 'claude-opus-4-5-20251101 via Amazon Bedrock in us-east-1';
+  const r = parseReply(JSON.stringify({ ...base, ai: long, models: [{ name: long, share: .9 }] }));
+  assert.ok([...r.recap.ai].length <= 24, r.recap.ai);
+  assert.ok([...r.recap.models[0].name].length <= 24, r.recap.models[0].name);
+});
+
+test('a short example after the real recap does not replace it', () => {
+  const reply = '```json\n' + fixture('claude-code.json') + '\n```\nFor example, a lighter year might look like {"messages": 1200}.';
+  const r = parseReply(reply);
+  assert.equal(r.recap.messages, 48120);
+});
+
+test('still parses in browsers without Intl.Segmenter', async () => {
+  const saved = Intl.Segmenter;
+  delete Intl.Segmenter;
+  try {
+    const { parseReply: parseOld } = await import('../site/js/parse.js?no-segmenter');
+    const r = parseOld(fixture('claude-code.json'));
+    assert.equal(r.ok, true);
+    assert.equal(r.recap.messages, 48120);
+    assert.ok(r.recap.personality.title.length > 0);
+  } finally {
+    Intl.Segmenter = saved;
+  }
+});

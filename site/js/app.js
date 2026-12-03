@@ -3,23 +3,26 @@ import { parseReply } from './parse.js';
 import { planSlides, slideTitle } from './slides.js';
 import { createRenderer } from './renderer.js';
 import { createPlayer } from './player.js';
-import { loadMusic } from './audio.js';
+import { loadMusic, unlockAudio } from './audio.js';
 import { exportVideo, exportPngs } from './export.js';
 import { saveFiles, inAppBrowser } from './save.js';
 import { PROMPT } from './prompt.js';
 import { MUSIC_URL, YEAR } from './config.js';
 import { fmtBig, fmtDuration, fmtHour, fmtUSD, plural } from './derive.js';
 import { $, el, rollLabel, fillArrows } from './ui.js';
+import { paintGlow } from './glow.js';
 
 const SCREENS = ['landing', 'paste', 'review', 'player', 'save'];
 const story = $('story'), stage = $('stage');
 // null when the browser has no WebGL 2; the page then says so instead of failing silently
-const renderer = (() => { try { return createRenderer(stage); } catch { return null; } })();
+let renderer = (() => { try { return createRenderer(stage); } catch { return null; } })();
+let lastLoad = null;        // what the renderer last drew, so it can be rebuilt if the GPU drops it
+const loadSlides = (specs, r) => { lastLoad = [specs, r]; return renderer.load(specs, r); };
 
 let player = null;          // the running player (sample on landing, theirs after 'Play my recap')
 let recap = null;           // the parsed reply
 let hidden = new Set();     // slide ids switched off on the review screen
-let music = null;           // { element, buffer } once loaded
+let music = null;           // { buffer } once loaded
 let musicLoading = null;
 let muted = false;
 let sampleReady = null;     // resolves when the sample recap has loaded into the renderer
@@ -28,6 +31,7 @@ let video = null, images = null;   // finished exports, waiting for a second tap
 // ---------- screens ----------
 
 function show(id) {
+  document.body.dataset.screen = id;
   for (const s of SCREENS) $(s).hidden = s !== id;
   const slot = $(id).querySelector('.slot');
   if (slot) slot.append(story);
@@ -50,23 +54,28 @@ function startPlayer(withMusic, { loop = false, autoplay = true } = {}) {
 // Fetch the track once the visitor is heading for their own recap, not on every landing.
 const fetchMusic = () => (musicLoading ??= loadMusic(MUSIC_URL).then(m => (music = m)));
 
-// iOS only lets audio start inside a tap. Starting and stopping the element here unlocks it for later.
-function unlockAudio() {
-  const a = music?.element;
-  if (!a) return;
-  a.muted = true;
-  a.play().then(() => { a.pause(); a.muted = muted; }).catch(() => { a.muted = muted; });
-}
+// iOS only lets sound start inside a tap, so every tap and key press unlocks it (once is enough,
+// but iOS can suspend it again when the tab goes to the background).
+for (const type of ['click', 'touchend', 'keydown']) document.addEventListener(type, unlockAudio, { capture: true, passive: true });
 
 // ---------- 1 landing ----------
 
 let copiedTimer = 0;
 $('copy-prompt').addEventListener('click', () => {
-  navigator.clipboard?.writeText(PROMPT).catch(() => {});
-  $('copy-prompt').classList.add('copied');
-  clearTimeout(copiedTimer);
-  copiedTimer = setTimeout(() => $('copy-prompt').classList.remove('copied'), 2000);
   fetchMusic();
+  const copied = () => {
+    $('copy-prompt').classList.add('copied');
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => $('copy-prompt').classList.remove('copied'), 2000);
+  };
+  // some in-app browsers block the clipboard: show the prompt so it can be copied by hand
+  const byHand = () => {
+    const box = $('prompt-fallback');
+    box.value = PROMPT; $('copy-blocked').hidden = false;
+    box.focus(); box.select();
+  };
+  if (!navigator.clipboard?.writeText) return byHand();
+  navigator.clipboard.writeText(PROMPT).then(copied, byHand);
 });
 $('to-paste').addEventListener('click', () => { fetchMusic(); show('paste'); $('reply').focus(); });
 
@@ -74,7 +83,6 @@ $('to-paste').addEventListener('click', () => { fetchMusic(); show('paste'); $('
 
 $('paste-form').addEventListener('submit', e => {
   e.preventDefault();
-  unlockAudio();
   const f = $('paste-form'), result = parseReply($('reply').value);
   if (!result.ok) {
     $('paste-error').textContent = result.error;
@@ -109,9 +117,10 @@ function preview(s) {
 }
 
 function buildReview() {
-  const rows = [];
-  if (recap.apiCostUSD) rows.push(['cost', `${fmtUSD(recap.apiCostUSD)} of API usage`]);
-  for (const s of planSlides(recap, new Set())) {
+  const rows = [], slides = planSlides(recap, new Set()), switches = {};
+  // the cost is printed on the tokens slide, so it is only offered when that slide exists
+  if (recap.apiCostUSD && slides.some(s => s.id === 'tokens')) rows.push(['cost', `${fmtUSD(recap.apiCostUSD)} of API usage`]);
+  for (const s of slides) {
     if (s.id !== 'intro' && s.id !== 'share') rows.push([s.id, preview(s)]);
   }
   $('slide-list').replaceChildren(...rows.map(([id, detail], i) => {
@@ -122,21 +131,33 @@ function buildReview() {
       if (sw.checked) hidden.delete(id); else hidden.add(id);
       row.classList.toggle('off', !sw.checked);
     });
+    switches[id] = sw;
     return row;
   }));
+  // switching Tokens off takes the cost with it
+  if (switches.cost) switches.tokens.addEventListener('change', () => {
+    const cost = switches.cost;
+    if (!switches.tokens.checked && cost.checked) { cost.checked = false; cost.dispatchEvent(new Event('change')); }
+    cost.disabled = !switches.tokens.checked;
+  });
 }
 
 $('play').addEventListener('click', async () => {
-  unlockAudio();
   $('play').disabled = true;
-  player?.destroy(); player = null;
-  await sampleReady;
-  await Promise.all([renderer.load(planSlides(recap, hidden), recap), fetchMusic()]);
-  video = images = null;
-  setLabel($('save-video'), 'Save video'); setLabel($('save-images'), 'Save images');
-  show('player');
-  startPlayer(music);
-  $('play').disabled = false;
+  $('play-error').textContent = '';
+  try {
+    player?.destroy(); player = null;
+    await sampleReady;   // never rejects: a sample that fails to load is just hidden
+    await Promise.all([loadSlides(planSlides(recap, hidden), recap), fetchMusic()]);
+    video = images = null;
+    setLabel($('save-video'), 'Save video'); setLabel($('save-images'), 'Save images');
+    show('player');
+    startPlayer(music);
+  } catch {
+    $('play-error').textContent = "Your recap couldn't be drawn. Reload the page and try again.";
+  } finally {
+    $('play').disabled = false;
+  }
 });
 
 // ---------- 4 player ----------
@@ -175,6 +196,7 @@ function setLabel(btn, text) { rollLabel(btn.querySelector('.lab'), text); }
 $('save-video').addEventListener('click', async () => {
   const btn = $('save-video');
   if (video) { await saveFiles(video); return; }   // second tap on a phone opens the share sheet
+  if (stillRedrawing()) return;
   btn.disabled = true;
   $('video-note').hidden = true;
   $('video-progress').hidden = false; $('keep-open').hidden = false;
@@ -202,21 +224,53 @@ $('save-video').addEventListener('click', async () => {
 $('save-images').addEventListener('click', async () => {
   const btn = $('save-images');
   if (images) { await saveFiles(images); return; }
+  if (stillRedrawing()) return;
   btn.disabled = true;
-  const blobs = await exportPngs(renderer);
-  showSummaryCard();
-  const files = blobs.map((b, i) => new File([b], `claude-wrapped-${YEAR}-${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
-  btn.disabled = false;
-  if (canShareFiles(files)) { images = files; setLabel(btn, 'Share images'); }
-  else await saveFiles(files);
+  try {
+    const blobs = await exportPngs(renderer);
+    if (blobs.some(b => !b)) throw new Error('blank image');
+    const files = blobs.map((b, i) => new File([b], `claude-wrapped-${YEAR}-${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
+    if (canShareFiles(files)) { images = files; setLabel(btn, 'Share images'); }
+    else await saveFiles(files);
+  } catch {
+    $('video-note').textContent = "The images didn't save. Try again.";
+    $('video-note').hidden = false;
+  } finally {
+    btn.disabled = false;
+    showSummaryCard();
+  }
 });
 
+// after the phone drops the GPU state there's a moment before it's rebuilt; saving then would give blank frames
+function stillRedrawing() {
+  if (!renderer.lost) return false;
+  $('video-note').textContent = 'Your recap is still redrawing. Try again in a moment.';
+  $('video-note').hidden = false;
+  return true;
+}
+
 // back buttons
-document.querySelectorAll('.back').forEach(b => b.addEventListener('click', () => {
+document.querySelectorAll('[data-to]').forEach(b => b.addEventListener('click', () => {
   const to = b.dataset.to;
+  if (to === 'review') { player?.destroy(); player = null; }   // leaving the player stops it
   show(to);
   if (to === 'player') startPlayer(music);
 }));
+
+// Phones can drop the GPU's state when the app goes to the background. Rebuild it when it comes back,
+// at the same moment of the recap.
+stage.addEventListener('webglcontextlost', e => e.preventDefault());
+stage.addEventListener('webglcontextrestored', async () => {
+  const at = player?.t ?? 0, wasPlaying = !!player?.playing;
+  const onPlayer = !$('player').hidden, onLanding = !$('landing').hidden;
+  player?.destroy(); player = null;
+  try {
+    renderer = createRenderer(stage);
+    if (lastLoad) await renderer.load(...lastLoad);
+  } catch { return; }
+  if (onPlayer) { const p = startPlayer(music, { autoplay: false }); p.seek(at); if (wasPlaying) p.play(); }
+  else if (onLanding && !recap) startPlayer(null, { loop: true });
+});
 
 // ---------- start ----------
 
@@ -230,14 +284,14 @@ async function startFromTest(raw) {
   recap = parseReply(JSON.stringify(raw)).recap;
   const slides = planSlides(recap, new Set());
   show('player');
-  [music] = await Promise.all([loadMusic(MUSIC_URL), renderer.load(slides, recap)]);
+  [music] = await Promise.all([loadMusic(MUSIC_URL), loadSlides(slides, recap)]);
   startPlayer(music, { autoplay: false });
   window.__recap = { renderer, player, music, recap, slides, ready: true };
 }
 
 async function startSample() {
   const sample = parseReply(await (await fetch('assets/sample.json')).text()).recap;
-  await renderer.load(planSlides(sample, new Set()), sample);
+  await loadSlides(planSlides(sample, new Set()), sample);
   if (!recap) startPlayer(null, { loop: true });   // silent and looping until they make their own
 }
 
@@ -259,4 +313,5 @@ if (!renderer) {
   $('to-paste').disabled = true;
   document.querySelector('.sample').hidden = true;
 } else if (window.__RECAP_TEST__) startFromTest(window.__RECAP_TEST__.recap);
-else sampleReady = startSample();
+else sampleReady = startSample().catch(() => { document.querySelector('.sample').hidden = true; });
+if (renderer) paintGlow(document.querySelector('.glow'));

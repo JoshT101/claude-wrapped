@@ -7,10 +7,14 @@
   <meta name="description" content="Your 2026 with Claude, as a story you can post. Unofficial.">
   <meta name="theme-color" content="#161617">
   <link rel="icon" href="data:,">
+  <!-- the same policy Cloudflare sends in _headers, so it holds on any host: nothing can be sent to another site -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; font-src 'self'; connect-src 'self'; worker-src 'self' blob:; base-uri 'none'; form-action 'none'">
   <link rel="stylesheet" href="fonts/fonts.css">
   <link rel="stylesheet" href="css/app.css">
 </head>
-<body>
+<body data-screen="landing">
+  <!-- the landing's soft glow, the same heat field as the slides (js/glow.js) -->
+  <canvas class="glow" aria-hidden="true"></canvas>
   <!-- Instagram, X and TikTok open links in their own browser, which blocks saving files -->
   <p id="inapp" class="banner" hidden>Saving doesn't work inside this app. Open this page in Safari or Chrome.</p>
   <!-- the recap is drawn with WebGL 2; very old browsers don't have it -->
@@ -20,7 +24,8 @@
     <!-- 1 Landing: the pitch, the prompt and a sample recap playing -->
     <section id="landing" class="screen landing">
       <div class="intro">
-        <h1>Claude wrapped</h1>
+        <p class="jt" aria-hidden="true">jt<i></i></p>
+        <h1>Claude <span>wrapped</span></h1>
         <p class="pitch">Your 2026 with Claude, as a story you can post.</p>
 
         <button id="copy-prompt" class="b light copy-btn" type="button">
@@ -31,6 +36,10 @@
           </span>
           <span class="tag" aria-hidden="true">Copied</span>
         </button>
+        <div id="copy-blocked" class="copy-blocked" hidden>
+          <p class="note">This browser blocked copying. Copy the prompt from here.</p>
+          <textarea id="prompt-fallback" readonly spellcheck="false" aria-label="The prompt"></textarea>
+        </div>
 
         <ul class="where">
           <li><b>Paste into Claude Code</b><small>Counts your real numbers</small></li>
@@ -41,7 +50,7 @@
 
         <details class="how">
           <summary>How this works</summary>
-          <p>No accounts. Nothing stored. The page can't send data anywhere, and the browser enforces that. Your recap is built on your device from Claude's reply. <a href="https://github.com/JoshT101/claude-wrapped" rel="noopener" target="_blank">The code is public.</a></p>
+          <p>No accounts, nothing stored. Your recap is built on your device from Claude's reply, and nothing you paste is sent anywhere. The browser also blocks this page from talking to any other site. <a href="https://github.com/JoshT101/claude-wrapped" rel="noopener" target="_blank">The code is public.</a></p>
         </details>
       </div>
       <figure class="sample">
@@ -74,6 +83,7 @@
       <h1>Pick your slides</h1>
       <div id="slide-list" class="card"></div>
       <button id="play" class="b light wide" type="button"><span class="lab">Play my recap</span><span class="arr" aria-hidden="true"></span></button>
+      <p id="play-error" class="note" role="alert"></p>
     </section>
 
     <!-- 4 Player -->
@@ -81,6 +91,7 @@
       <h1 class="sr-only">Your recap</h1>
       <div class="slot"></div>
       <div class="controls">
+        <button class="b ghost" type="button" data-to="review"><span class="lab">Edit slides</span></button>
         <button id="mute" class="icon-btn" type="button" aria-label="Mute music" aria-pressed="false">
           <svg class="i-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13"/></svg>
           <svg class="i-off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="m16 9 6 6M22 9l-6 6"/></svg>

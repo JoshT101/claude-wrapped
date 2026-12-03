@@ -6,6 +6,10 @@
   --accent: #B7A9FF; --bad: #F06A58; --bad-soft: #2E1816; --good: #3DBE74;
   --r: 14px;
   --sans: 'Archivo', system-ui, sans-serif;
+  /* the slides' own type, so the pages read as part of the recap */
+  --display: 'Mona Sans Wide', 'Archivo', system-ui, sans-serif;
+  --text: 'Mona Sans', 'Archivo', system-ui, sans-serif;
+  --violet: #a0a0f4;
   /* kit motion tokens, CRISP tempo: strong ease-out, nothing over 0.3 s */
   --tm: .62; --tcap: .3s;
   --expo: cubic-bezier(.23, 1, .32, 1);
@@ -14,7 +18,7 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 [hidden] { display: none !important; }
-html, body { background: var(--bg); color: var(--fg); }
+html { background: var(--bg); color: var(--fg); }
 body { font: 500 15px/1.45 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100svh; display: flex; flex-direction: column; }
 button, textarea { font: inherit; color: inherit; }
 button { background: none; border: 0; cursor: pointer; }
@@ -23,9 +27,9 @@ a { color: inherit; }
 svg { display: block; }
 
 main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 16px; }
-h1 { font-size: clamp(40px, 7vw, 64px); font-weight: 900; letter-spacing: -.03em; line-height: 1; }
+h1 { font: 800 clamp(38px, 6.4vw, 60px)/1 var(--display); letter-spacing: -.02em; }
 /* each later screen's title is its page's h1, styled smaller than the landing's */
-h2, .narrow h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; margin: 14px 0 18px; }
+h2, .narrow h1 { font: 800 24px/1.1 var(--display); letter-spacing: -.01em; line-height: 1.1; text-wrap: balance; margin: 14px 0 18px; }
 
 /* screens fade up a touch on arrival */
 .screen { animation: arrive min(calc(.35s * var(--tm)), var(--tcap)) var(--expo); }
@@ -75,9 +79,16 @@ h2, .narrow h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line
 .icon-btn[aria-pressed=true] .i-off { opacity: 1; transform: none; filter: none; }
 
 /* ---------- landing ---------- */
+/* the glow sits behind everything and only shows on the landing */
+.glow { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100%; opacity: 0; filter: blur(36px); transform: scale(1.05); pointer-events: none; transition: opacity 1.2s var(--expo); }
+body[data-screen="landing"] .glow.on { opacity: .75; }
+/* Josh's mark, as on the slides: jt in Geist with a round full stop */
+.jt { font: 400 26px/1 'Geist', var(--sans); letter-spacing: -.02em; margin-bottom: 8px; }
+.jt i { display: inline-block; width: .18em; height: .18em; border-radius: 50%; background: currentColor; margin-left: .05em; }
+.landing h1 span { color: var(--violet); }
 .landing { --story-h: min(680px, calc(100svh - 140px)); display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, calc(var(--story-h) * 9 / 16)); gap: 48px; align-items: center; min-height: calc(100svh - 120px); }
 .intro { display: flex; flex-direction: column; align-items: flex-start; gap: 20px; max-width: 460px; }
-.pitch { font-size: 20px; color: var(--muted); margin-top: -6px; }
+.pitch { font: 500 20px/1.35 var(--text); color: var(--muted); margin-top: -6px; text-wrap: balance; }
 .where { list-style: none; display: flex; flex-direction: column; gap: 10px; }
 .where li { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 10px; }
 .where b { font-weight: 700; }
@@ -86,6 +97,9 @@ h2, .narrow h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line
 .how summary { cursor: pointer; color: var(--fg); font-weight: 600; }
 .how p { margin-top: 8px; }
 .how a { color: var(--fg); text-underline-offset: 3px; }
+.copy-blocked { width: 100%; }
+.copy-blocked .note { margin: 0 0 8px; }
+.copy-blocked textarea { width: 100%; height: 140px; resize: vertical; padding: 12px; font: 500 16px/1.4 var(--sans); background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
 .sample { min-width: 0; }
 .sample figcaption { color: var(--faint); font-size: 13px; text-align: center; margin-top: 10px; }
 
@@ -102,6 +116,8 @@ h2, .narrow h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line
 
 /* ---------- paste (float-input.html, as a big text box) ---------- */
 .f { position: relative; }
+/* a strip behind the floated label, so pasted text scrolls under it instead of through it */
+.f::before { content: ''; position: absolute; left: 1px; right: 16px; top: 1px; height: 32px; background: linear-gradient(var(--card) 26px, transparent); border-radius: 11px 0 0 0; pointer-events: none; }
 .f textarea { width: 100%; height: min(42svh, 360px); resize: vertical; padding: 30px 16px 14px; font: 500 16px/1.4 var(--sans); background: var(--card); border: 1px solid var(--line); border-radius: 12px; outline: none; transition: border-color min(calc(.2s * var(--tm)), var(--tcap)), box-shadow min(calc(.25s * var(--tm)), var(--tcap)) var(--expo); }
 .f textarea:focus { border-color: var(--fg); box-shadow: 0 0 0 4px rgba(242, 240, 234, .08); }
 .f label { position: absolute; left: 17px; top: 20px; color: var(--muted); pointer-events: none; transform-origin: left top; transition: transform min(calc(.35s * var(--tm)), var(--tcap)) var(--expo), color min(calc(.2s * var(--tm)), var(--tcap)); }

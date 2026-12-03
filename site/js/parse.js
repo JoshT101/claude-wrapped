@@ -10,15 +10,19 @@ const SCHEMA_KEYS = ['version', 'ai', 'surface', 'source', 'from', 'to', 'messag
 const SOURCES = ['local-records', 'chat-history', 'memory', 'guess'];
 const SURFACES = ['claude-code', 'claude-ai'];
 
-const graphemeSeg = new Intl.Segmenter('en', { granularity: 'grapheme' });
-const wordSeg = new Intl.Segmenter('en', { granularity: 'word' });
+// Older browsers (Firefox before 125) have no Intl.Segmenter; trim() and firstWords() fall back without it.
+const graphemeSeg = Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'grapheme' }) : null;
+const wordSeg = Intl.Segmenter ? new Intl.Segmenter('en', { granularity: 'word' }) : null;
 
 export function parseReply(text) {
   const candidates = findObjects(String(text ?? ''));
   const withKeys = candidates.filter(o => SCHEMA_KEYS.some(k => k in o));
   if (!withKeys.length) return { ok: false, error: NO_RECAP };
   const warnings = [];
-  const recap = normalise(withKeys[withKeys.length - 1], warnings);
+  // the fullest object wins (the last of equals), so a short example Claude adds after the real one is ignored
+  const score = o => SCHEMA_KEYS.filter(k => k in o).length;
+  const best = withKeys.reduce((a, b) => (score(b) >= score(a) ? b : a));
+  const recap = normalise(best, warnings);
   return { ok: true, recap, warnings };
 }
 
@@ -87,7 +91,7 @@ function normalise(raw, warnings) {
 
   const recap = {
     version: 1,
-    ai: cleanText(raw.ai) || 'Claude',
+    ai: trim(cleanText(raw.ai), 24) || 'Claude',
     surface, source, from, to,
     messages: num('messages', raw.messages, 0, 10_000_000),
     sessions: num('sessions', raw.sessions, 0, 1_000_000),
@@ -130,7 +134,7 @@ function normalise(raw, warnings) {
 
   if (Array.isArray(raw.models)) {
     recap.models = raw.models
-      .map(m => ({ name: cleanText(m?.name), share: typeof m?.share === 'number' && m.share >= 0 && m.share <= 1 ? m.share : null }))
+      .map(m => ({ name: trim(cleanText(m?.name), 24), share: typeof m?.share === 'number' && m.share >= 0 && m.share <= 1 ? m.share : null }))
       .filter(m => m.name && m.share !== null)
       .sort((a, b) => b.share - a.share)
       .slice(0, 3);
@@ -153,13 +157,14 @@ function cleanText(v) {
 
 // Keep s under `limit` characters (counted as graphemes, so emoji never split), ending in '…' if cut.
 function trim(s, limit) {
-  const parts = [...graphemeSeg.segment(s)].map(p => p.segment);
+  const parts = graphemeSeg ? [...graphemeSeg.segment(s)].map(p => p.segment) : Array.from(s);
   if (parts.length < limit) return s;
   return parts.slice(0, limit - 2).join('').trimEnd() + '…';
 }
 
 // The first n words of s, cut cleanly after the nth word.
 function firstWords(s, n) {
+  if (!wordSeg) return s.split(' ').slice(0, n).join(' ').replace(/[\s\p{P}]+$/u, '');
   let count = 0;
   for (const seg of wordSeg.segment(s)) {
     if (seg.isWordLike && ++count > n) return s.slice(0, seg.index).replace(/[\s\p{P}]+$/u, '');

@@ -92,13 +92,14 @@ export function buildSlide(gl, spec, recap) {
       break;
     }
     case 'volume': {
-      // first a sentence, then it makes way for the number counting up
-      layers.push(...column([headline(`You kept ${recap.ai} busy ${when}`, .3, { out: 2.2 }), sub('We kept a tally.', .9, 28, { out: 2.2 })]));
+      // first a sentence, then it makes way for the number counting up. The sentence has gone (2.8 s)
+      // before the number arrives, so the two never sit on top of each other.
+      layers.push(...column([headline(`You kept ${recap.ai} busy ${when}`, .2, { out: 2 }), sub('We kept a tally.', .6, 28, { out: 2 })]));
       const perDay = d.activeDays ? `That's about ${fmtCount(Math.round(d.messages / d.activeDays))} on every day you showed up.`
         : d.sessions !== null ? `Across ${plural(d.sessions, 'session', 'sessions')}.` : '';
       const count = { h: 190 * 1.05, gap: 14, make: y => countLayer(gl, { to: d.messages, fmt: fmtCount, weight: 800, size: 190, family: FONT_FIGURES,
-        track: -5.7, lh: 1.05, fill: ink.hero, maxW: 900, y, anim: blurIn(2.3), count: { at: 2.6, dur: 2.4 } }) };
-      layers.push(...column([word(est ? 'About' : 'Nice', 2.3, 48, 0), count, word('messages', 3, 56, 20), ...(perDay ? [sub(perDay, 3.7)] : [])]));
+        track: -5.7, lh: 1.05, fill: ink.hero, maxW: 900, y, anim: blurIn(2.8), count: { at: 3.1, dur: 2.2 } }) };
+      layers.push(...column([word(est ? 'About' : 'Nice', 2.8, 48, 0), count, word('messages', 3.5, 56, 20), ...(perDay ? [sub(perDay, 4.1)] : [])]));
       if (est) layers.push(note(1500));
       break;
     }

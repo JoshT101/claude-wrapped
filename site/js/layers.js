@@ -4,6 +4,18 @@
 import { FONT_TEXT } from './config.js';
 
 export const W = 1080, H = 1920;
+
+// Safari 15 has WebGL 2 but no canvas roundRect. Same shapes, drawn with arcs.
+// r is one radius, or [top-left, top-right, bottom-right, bottom-left] as the slides use it.
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r = 0) {
+    const [tl, tr = tl, br = tl, bl = tr] = [].concat(r);
+    this.moveTo(x + tl, y);
+    this.arcTo(x + w, y, x + w, y + h, tr); this.arcTo(x + w, y + h, x, y + h, br);
+    this.arcTo(x, y + h, x, y, bl); this.arcTo(x, y, x + w, y, tl);
+    this.closePath();
+  };
+}
 const DEFAULT_MAX_W = 960;
 
 export const fontFor = (o, size) => `${o.weight} ${size}px "${o.family || FONT_TEXT}", system-ui, sans-serif`;
@@ -17,7 +29,7 @@ export function fitSize(o, maxW) {
     return Math.max(...o.lines.map(l => measure.measureText(l).width));
   };
   let size = o.size, w = widest(size);
-  while (w > maxW && size > 8) { size = Math.floor(size * maxW / w * 1000) / 1000 - 0.5; w = widest(size); }
+  while (w > maxW && size > 8) { size = Math.max(8, Math.floor(size * maxW / w * 1000) / 1000 - 0.5); w = widest(size); }
   return { size, w };
 }
 

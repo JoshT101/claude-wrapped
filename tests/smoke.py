@@ -152,8 +152,16 @@ def messages_count_up(page):
     open_page(page, fixture='claude-code')
     got = page.evaluate("""() => { const r = window.__recap.renderer, i = window.__recap.slides.findIndex(x => x.id === 'volume');
       const value = t => { r.render(t); return r.debugLayerState(t).find(l => l.value !== undefined).value; };
-      return { early: value(r.start(i) + 2.8), settled: value(r.still(i)), to: window.__recap.slides[i].data.messages }; }""")
+      // the sentence and the number must never be on screen together
+      let both = null;
+      for (let k = 0; k <= 60; k++) {
+        const t = r.start(i) + 1 + k * .05, ls = r.debugLayerState(t);
+        const said = ls.find(l => (l.text || '').includes('busy')), num = ls.find(l => /^[0-9,]+$/.test(l.text || ''));
+        if (said && num && said.alpha > .05 && num.alpha > .05) { both = t - r.start(i); break; }
+      }
+      return { early: value(r.start(i) + 3.3), settled: value(r.still(i)), to: window.__recap.slides[i].data.messages, both }; }""")
     assert 0 < got['early'] < got['to'] and got['settled'] == got['to'], got
+    assert got['both'] is None, f"sentence and number overlap {got['both']:.2f} s into the slide"
 
 
 @check
@@ -253,8 +261,120 @@ def hold_pauses(page):
 def music_follows(page):
     open_page(page, fixture='claude-code')
     page.evaluate('() => { window.__recap.player.play(); window.__recap.player.seek(12); }')
-    at = page.evaluate('() => window.__recap.player.audio.currentTime')
+    at = page.evaluate('() => window.__recap.player.music.time')
     assert abs(at - 12) < .1, f'music at {at}, expected 12'
+    page.wait_for_timeout(1500)
+    at, t = page.evaluate('() => [window.__recap.player.music.time, window.__recap.player.t]')
+    assert abs(at - t) < .15, f'music at {at} but slides at {t}'
+
+
+# iOS only starts sound inside a tap. Run the real flow in a browser with the normal autoplay rules
+# and check the music is actually running once the recap plays.
+CATCH_AUDIO = """
+window.__ctxs = [];
+const AC = window.AudioContext;
+window.AudioContext = class extends AC { constructor(...a) { super(...a); window.__ctxs.push(this); } };
+"""
+
+@check
+def music_starts_from_taps(page):
+    browser = page.context.browser.browser_type.launch(channel='chrome')   # no autoplay flag
+    try:
+        pg = browser.new_page()
+        pg.add_init_script(CATCH_AUDIO)
+        pg.goto(BASE + '/')
+        pg.click('#to-paste')
+        pg.fill('#reply', '```json\n' + (FIXTURES / 'claude-code.json').read_text(encoding='utf-8') + '\n```')
+        pg.click('#make')
+        pg.click('#play')
+        pg.wait_for_selector('#player:not([hidden])')
+        pg.wait_for_timeout(2500)
+        state = pg.evaluate('() => window.__ctxs.map(c => [c.state, c.currentTime])')
+        assert any(st == 'running' and ct > 1.5 for st, ct in state), f'no running audio: {state}'
+    finally:
+        browser.close()
+
+
+# ---------- review fixes (03-12) ----------
+
+def to_review(page):
+    page.click('#to-paste')
+    page.fill('#reply', '```json\n' + (FIXTURES / 'claude-code.json').read_text(encoding='utf-8') + '\n```')
+    page.click('#make')
+    page.wait_for_selector('#review:not([hidden])')
+
+
+@check
+def play_survives_no_sample(page):
+    # flaky mobile data: the landing sample fails to load; Play must still work
+    page.route('**/assets/sample.json', lambda r: r.fulfill(status=200, body='cut off mid-down'))
+    page.goto(BASE + '/')
+    to_review(page)
+    page.click('#play')
+    page.wait_for_selector('#player:not([hidden])', timeout=20000)
+
+
+@check
+def old_safari_draws(page):
+    # Safari 15 has WebGL 2 but no canvas roundRect
+    errs = []
+    page.on('pageerror', lambda e: errs.append(str(e)))
+    page.add_init_script('delete CanvasRenderingContext2D.prototype.roundRect;')
+    open_page(page, fixture='claude-code')
+    assert not errs, errs
+
+
+@check
+def player_back_to_slides(page):
+    page.goto(BASE + '/')
+    to_review(page)
+    page.click('#play')
+    page.wait_for_selector('#player:not([hidden])')
+    page.click('#player [data-to="review"]')
+    page.wait_for_selector('#review:not([hidden])')
+    assert page.locator('#slide-list .row').count() > 3
+
+
+@check
+def cost_follows_tokens(page):
+    page.goto(BASE + '/')
+    to_review(page)
+    page.click('#slide-list .row:has-text("Tokens") .sw')
+    cost = page.locator('#slide-list .row:has-text("API cost") .sw')
+    assert not cost.is_checked() and cost.is_disabled(), 'API cost still on with tokens off'
+
+
+GL_LIT = """() => {
+  const s = document.getElementById('stage'), c = document.createElement('canvas');
+  c.width = 108; c.height = 192; const x = c.getContext('2d'); x.drawImage(s, 0, 0, 108, 192);
+  const d = x.getImageData(0, 0, 108, 192).data; let max = 0;
+  for (let i = 0; i < d.length; i += 4) max = Math.max(max, d[i] + d[i + 1] + d[i + 2]);
+  return max;
+}"""
+
+@check
+def gl_context_restores(page):
+    # phones can drop the GPU state when the app goes to the background
+    open_page(page, fixture='claude-code')
+    page.evaluate('() => window.__recap.player.play()')
+    page.wait_for_timeout(1500)
+    page.evaluate("() => { window.__lose = document.getElementById('stage').getContext('webgl2').getExtension('WEBGL_lose_context'); window.__lose.loseContext(); }")
+    page.wait_for_timeout(300)
+    page.evaluate('() => window.__lose.restoreContext()')
+    page.wait_for_timeout(2500)
+    lit = page.evaluate(GL_LIT)
+    assert lit > 300, f'stage still blank after restore (brightest {lit})'
+
+
+@check
+def copy_failure_is_honest(page):
+    page.add_init_script("Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject(new Error('denied')) } });")
+    page.goto(BASE + '/')
+    page.click('#copy-prompt')
+    page.wait_for_timeout(300)
+    assert 'copied' not in (page.get_attribute('#copy-prompt', 'class') or ''), 'said Copied when it was not'
+    box = page.locator('#prompt-fallback')
+    assert box.is_visible() and 'Claude' in box.input_value(), 'no way to copy the prompt by hand'
 
 
 # reads an exported MP4 back with Mediabunny and reports what's inside

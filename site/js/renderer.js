@@ -177,12 +177,14 @@ export function createRenderer(canvas) {
     start: i => starts[i],
     secs: i => slides[i].secs,
     still: i => starts[i] + slides[i].still,
+    get lost() { return gl.isContextLost(); },
     slideAt: t => { let i = 0; while (i < starts.length - 1 && t >= starts[i + 1]) i++; return i; },
 
     // build every slide's layers, then wait until bg.js has compiled each look
     async load(specs, recap) {
       const fonts = [`800 40px "${FONT_WIDE}"`, `800 40px "${FONT_FIGURES}"`, `500 40px "${FONT_TEXT}"`, `700 40px "${FONT_TEXT}"`, `400 40px "${FONT_LOGO}"`];
-      await Promise.race([Promise.all(fonts.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 3000))]);
+      // a font that fails to load falls back to the system face rather than stopping the recap
+      await Promise.race([Promise.allSettled(fonts.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 3000))]);
       for (const L of [...chrome, ...slides.flatMap(s => s.layers)]) if (L.tex) gl.deleteTexture(L.tex);
       chrome = buildChrome(gl, recap);
       slides = specs.map(spec => buildSlide(gl, spec, recap));
