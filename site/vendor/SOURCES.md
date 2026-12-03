@@ -6,7 +6,8 @@
 | `heatmap-field.js` | Written for this project; joins jjt-canvas `new/effects/` after launch | 1 | 03-12-2026 |
 | `mediabunny.min.mjs` | npm `mediabunny`, `dist/bundles/mediabunny.min.mjs` (MPL-2.0) | 1.66.1 | 03-12-2026 |
 | `../fonts/archivo.woff2` | Google Fonts, Archivo latin, weights 500 to 900 (OFL) | v25 | 03-12-2026 |
-| `../fonts/archivo-narrow-italic.woff2` | Google Fonts, Archivo Narrow italic 700, latin (OFL) | v35 | 03-12-2026 |
+| `../fonts/mona-wide.woff2`, `../fonts/mona.woff2` | Mona Sans by GitHub (OFL-1.1), Fontsource latin variable file, cut with fontTools into wdth 125 / wght 500-800 and wdth 100 / wght 400-700 | Fontsource latest | 03-12-2026 |
+| `../fonts/geist.woff2` | Geist 400 by Vercel (OFL-1.1), copied from jjt-canvas `branding/fonts` for the jt. logo | jjt-canvas copy | 03-12-2026 |
 
 ## Music
 

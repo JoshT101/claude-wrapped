@@ -1,5 +1,4 @@
 // Saving: the whole recap as an MP4 with music, or one PNG per slide. Everything happens on the device.
-import { SLIDE_SECONDS } from './slides.js';
 import { mixdown } from './audio.js';
 
 const FPS = 30;
@@ -46,11 +45,11 @@ export async function exportVideo(renderer, music, onProgress = () => {}) {
   return { blob: new Blob([output.target.buffer], { type: 'video/mp4' }), seconds, hasAudio };
 }
 
-// One PNG per slide, taken once its text has settled.
+// One PNG per slide, taken once it has settled (after the count-up, and with the card turned over).
 export async function exportPngs(renderer) {
-  const blobs = [], n = Math.round(renderer.duration / SLIDE_SECONDS);
-  for (let i = 0; i < n; i++) {
-    renderer.render(i * SLIDE_SECONDS + 3.4);
+  const blobs = [];
+  for (let i = 0; i < renderer.count; i++) {
+    renderer.render(renderer.still(i));
     blobs.push(await new Promise(r => renderer.canvas.toBlob(r, 'image/png')));
   }
   return blobs;

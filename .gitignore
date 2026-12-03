@@ -4,3 +4,4 @@ node_modules/
 .workflows/
 __pycache__/
 .wrangler/
+site/_proto/

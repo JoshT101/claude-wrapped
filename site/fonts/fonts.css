@@ -1,4 +1,6 @@
-/* Self-hosted from Google Fonts (latin subset), so the page never calls another server. */
+/* Self-hosted, so the page never calls another server.
+   Archivo (page UI) is from Google Fonts. Mona Sans (slides, OFL-1.1, GitHub) is cut into two fixed
+   widths, because canvas text can't set font width in every browser. Geist (the jt. logo) is Vercel's, OFL-1.1. */
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
@@ -7,9 +9,27 @@
   src: url(archivo.woff2) format('woff2');
 }
 @font-face {
-  font-family: 'Archivo Narrow';
-  font-style: italic;
-  font-weight: 700;
+  font-family: 'Mona Sans Wide';
+  font-weight: 500 800;
   font-display: block;
-  src: url(archivo-narrow-italic.woff2) format('woff2');
+  src: url(mona-wide.woff2) format('woff2');
+}
+@font-face {
+  /* digits only, with tabular figures switched on, so a counting number doesn't wobble */
+  font-family: 'Mona Sans Wide Figures';
+  font-weight: 500 800;
+  font-display: block;
+  src: url(mona-figures.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Mona Sans';
+  font-weight: 400 700;
+  font-display: block;
+  src: url(mona.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Geist';
+  font-weight: 400;
+  font-display: block;
+  src: url(geist.woff2) format('woff2');
 }

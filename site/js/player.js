@@ -1,6 +1,4 @@
 // The story player: taps, holds, the progress bar and the music, all following one clock.
-import { SLIDE_SECONDS } from './slides.js';
-
 const HOLD_MS = 250;        // a press this long pauses instead of skipping
 const SETTLE = .8;          // playback stops this long before the end, on the share card's settled frame
 
@@ -11,8 +9,7 @@ export function createPlayer(renderer, { canvas, progressEl, music, onEnd }) {
 
   // one segment per slide, filled as the clock passes it
   progressEl.replaceChildren();
-  const n = Math.round(renderer.duration / SLIDE_SECONDS);
-  const fills = Array.from({ length: n }, () => {
+  const fills = Array.from({ length: renderer.count }, () => {
     const seg = document.createElement('span'), fill = document.createElement('i');
     seg.append(fill); progressEl.append(seg); return fill;
   });
@@ -26,7 +23,7 @@ export function createPlayer(renderer, { canvas, progressEl, music, onEnd }) {
     if (playing && t >= end()) stopAtEnd();
     renderer.render(t);
     // transform, not width: no layout per frame
-    fills.forEach((f, i) => { f.style.transform = `scaleX(${Math.min(1, Math.max(0, (t - i * SLIDE_SECONDS) / SLIDE_SECONDS))})`; });
+    fills.forEach((f, i) => { f.style.transform = `scaleX(${Math.min(1, Math.max(0, (t - renderer.start(i)) / renderer.secs(i)))})`; });
     // the clock leads; pull the music back if it drifts
     if (audio && playing && !held && performance.now() - lastSync > 1000) {
       lastSync = performance.now();
@@ -66,8 +63,8 @@ export function createPlayer(renderer, { canvas, progressEl, music, onEnd }) {
       t = Math.min(Math.max(0, to), end()); startT = t; startedAt = performance.now();
       if (audio) audio.currentTime = musicAt(t);
     },
-    next() { api.seek((renderer.slideAt(t) + 1) * SLIDE_SECONDS); },
-    prev() { api.seek(Math.max(0, renderer.slideAt(t) - 1) * SLIDE_SECONDS); },
+    next() { const i = renderer.slideAt(t) + 1; api.seek(i < renderer.count ? renderer.start(i) : renderer.duration); },
+    prev() { api.seek(renderer.start(Math.max(0, renderer.slideAt(t) - 1))); },
     destroy() {
       cancelAnimationFrame(raf); cancelAnimationFrame(fading); audio?.pause();
       canvas.removeEventListener('pointerdown', down); canvas.removeEventListener('pointerup', up); canvas.removeEventListener('pointercancel', up);

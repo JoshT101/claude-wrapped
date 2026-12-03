@@ -1,6 +1,6 @@
 // App entry: five screens (landing, paste, review, player, save) around one renderer and one canvas.
 import { parseReply } from './parse.js';
-import { planSlides, slideTitle, SLIDE_SECONDS } from './slides.js';
+import { planSlides, slideTitle } from './slides.js';
 import { createRenderer } from './renderer.js';
 import { createPlayer } from './player.js';
 import { loadMusic } from './audio.js';
@@ -150,7 +150,7 @@ $('mute').addEventListener('click', () => {
 $('to-save').addEventListener('click', () => {
   player?.destroy(); player = null;   // stop live playback so exports have the canvas to themselves
   $('video-detail').textContent = `${Math.round(renderer.duration)} s${music ? ', with music' : ''}`;
-  $('images-detail').textContent = plural(Math.round(renderer.duration / SLIDE_SECONDS), 'image', 'images');
+  $('images-detail').textContent = plural(renderer.count, 'image', 'images');
   show('save');
   showSummaryCard();
 });

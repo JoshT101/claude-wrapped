@@ -43,9 +43,10 @@ def open_page(page, fixture=None, ua=None):
 def shell_loads_clean(page):
     open_page(page)
     # fonts load on first use, so ask for both faces; this proves the files load under the CSP
-    page.evaluate("Promise.all([document.fonts.load('700 40px Archivo'), document.fonts.load('italic 700 40px \"Archivo Narrow\"')])")
-    assert page.evaluate("document.fonts.check('700 40px Archivo')"), 'Archivo did not load'
-    assert page.evaluate("document.fonts.check('italic 700 40px \"Archivo Narrow\"')"), 'Archivo Narrow did not load'
+    faces = ['700 40px Archivo', '800 40px "Mona Sans Wide"', '500 40px "Mona Sans"', '400 40px Geist']
+    page.evaluate(f"Promise.all({json.dumps(faces)}.map(f => document.fonts.load(f)))")
+    for f in faces:
+        assert page.evaluate(f"document.fonts.check({json.dumps(f)})"), f'{f} did not load'
     assert page.evaluate("typeof window.BG.create === 'function'"), 'bg.js did not load'
     csp = page.evaluate("fetch('/').then(r => r.headers.get('content-security-policy'))") or ''
     assert "default-src 'self'" in csp and "connect-src 'self'" in csp, f'CSP header missing: {csp!r}'
@@ -123,7 +124,7 @@ def renders_every_slide(page):
     assert n == 10, f'expected 10 slides, got {n}'
     bad = []
     for i in range(n):
-        st = page.evaluate(FRAME_STATS, i * 5 + 3.4)
+        st = page.evaluate(FRAME_STATS, page.evaluate(f'window.__recap.renderer.still({i})'))
         if not st['drawn'] or not (0.03 < st['mean'] < 0.8) or st['changed'] < 0.01:
             bad.append((i, st))
     assert not bad, f'slides that did not render properly: {bad}'
@@ -139,11 +140,37 @@ def blur_then_sharp(page):
 
 
 @check
+def slides_run_their_own_length(page):
+    open_page(page, fixture='claude-code')
+    got = page.evaluate("""() => { const r = window.__recap.renderer, s = window.__recap.slides;
+      return { duration: r.duration, sum: s.reduce((a, x) => a + x.secs, 0), award: r.secs(s.findIndex(x => x.id === 'award')) }; }""")
+    assert got['duration'] == got['sum'] and got['award'] == 9, got
+
+
+@check
+def messages_count_up(page):
+    open_page(page, fixture='claude-code')
+    got = page.evaluate("""() => { const r = window.__recap.renderer, i = window.__recap.slides.findIndex(x => x.id === 'volume');
+      const value = t => { r.render(t); return r.debugLayerState(t).find(l => l.value !== undefined).value; };
+      return { early: value(r.start(i) + 2.8), settled: value(r.still(i)), to: window.__recap.slides[i].data.messages }; }""")
+    assert 0 < got['early'] < got['to'] and got['settled'] == got['to'], got
+
+
+@check
+def card_turns_over(page):
+    open_page(page, fixture='claude-code')
+    got = page.evaluate("""() => { const r = window.__recap.renderer, i = window.__recap.slides.findIndex(x => x.id === 'award');
+      const seen = t => r.debugLayerState(t).filter(l => (l.role === 'front' || l.role === 'back') && l.alpha > .5).map(l => l.role);
+      return { packed: seen(r.start(i) + 1), out: seen(r.start(i) + 4.6), turned: seen(r.still(i)) }; }""")
+    assert 'back' not in got['out'] and 'front' in got['out'] and 'back' in got['turned'] and 'front' not in got['turned'], got
+
+
+@check
 def worst_case_fits(page):
     open_page(page, fixture='worst-case')
     over = page.evaluate("""() => { const r = window.__recap.renderer, out = [];
       for (let i = 0; i < window.__recap.slides.length; i++)
-        for (const l of r.debugLayerState(i * 5 + 3.4)) if (l.drawW > l.maxW + .5) out.push([i, l.text, l.drawW, l.maxW]);
+        for (const l of r.debugLayerState(r.still(i))) if (l.drawW > l.maxW + .5) out.push([i, l.text, l.drawW, l.maxW]);
       return out; }""")
     assert not over, f'layers wider than allowed: {over}'
 
@@ -151,15 +178,16 @@ def worst_case_fits(page):
 @check
 def chatgpt_title(page):
     open_page(page, fixture='chatgpt')
-    texts = page.evaluate('window.__recap.renderer.debugLayerState(1).filter(l => l.chrome).map(l => l.text)')
-    assert '2026 with ChatGPT' in texts, texts
+    # the AI's name is in the intro line now; the top of every slide carries the jt. logo
+    texts = page.evaluate('window.__recap.renderer.debugLayerState(3).map(l => l.text)')
+    assert "Here's your 2026 with ChatGPT." in texts and 'jt.' in texts, texts
 
 
 @check
 def estimated_label(page):
     open_page(page, fixture='claude-ai')
     i = page.evaluate("window.__recap.slides.findIndex(s => s.id === 'volume')")
-    texts = page.evaluate(f'window.__recap.renderer.debugLayerState({i} * 5 + 3.4).map(l => l.text)')
+    texts = page.evaluate(f'window.__recap.renderer.debugLayerState(window.__recap.renderer.still({i})).map(l => l.text)')
     assert any(t.startswith('About') for t in texts) and 'Estimated by Claude' in texts, texts
 
 
@@ -233,8 +261,9 @@ def exports_mp4(page):
     open_page(page, fixture='claude-code')
     info = page.evaluate(EXPORT_JS, False)
     print(f'  export took {info["ms"] / 1000:.1f} s')
-    assert info['video'] == {'codec': 'avc', 'w': 1080, 'h': 1920, 'packets': 1500}, info
-    assert abs(info['duration'] - 50) <= .05, info
+    # 58 s: eight slides of 5 or 6 s, the count-up at 7 s and the card pack at 9 s
+    assert info['video'] == {'codec': 'avc', 'w': 1080, 'h': 1920, 'packets': 1740}, info
+    assert abs(info['duration'] - 58) <= .05, info
     assert info['audio'] == 'aac' and info['hasAudio'] and info['tracks'] == 2, info
 
 
@@ -242,8 +271,8 @@ def exports_mp4(page):
 def export_survives_hidden(page):
     open_page(page, fixture='claude-code')
     info = page.evaluate(EXPORT_JS, True)
-    assert abs(info['duration'] - 50) <= .05, info
-    assert info['video']['packets'] == 1500, info
+    assert abs(info['duration'] - 58) <= .05, info
+    assert info['video']['packets'] == 1740, info
 
 
 @check
