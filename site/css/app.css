@@ -8,3 +8,10 @@
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
 [hidden] { display: none !important; }
+
+/* The story: a 9:16 frame as tall as the screen allows */
+.story { position: relative; width: min(100vw, calc((100svh - 96px) * 9 / 16)); margin: 0 auto; }
+#stage { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; border-radius: 14px; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; cursor: pointer; }
+.progress { position: absolute; top: 10px; left: 12px; right: 12px; display: flex; gap: 4px; z-index: 1; pointer-events: none; }
+.progress span { flex: 1; height: 3px; border-radius: 2px; background: rgba(255, 255, 255, .28); overflow: hidden; }
+.progress i { display: block; height: 100%; width: 0; background: #fff; }

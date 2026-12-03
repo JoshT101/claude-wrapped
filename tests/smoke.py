@@ -163,6 +163,46 @@ def estimated_label(page):
     assert any(t.startswith('About') for t in texts) and 'Estimated by Claude' in texts, texts
 
 
+@check
+def player_taps(page):
+    open_page(page, fixture='claude-code')
+    page.evaluate('() => { window.__recap.player.seek(0); window.__recap.player.play(); }')
+    box = page.locator('#stage').bounding_box()
+    page.mouse.click(box['x'] + box['width'] * .8, box['y'] + box['height'] * .5)
+    t = page.evaluate('() => window.__recap.player.t')
+    assert 5 <= t < 5.5, f'next tap left t at {t}'
+    page.mouse.click(box['x'] + box['width'] * .1, box['y'] + box['height'] * .5)
+    t = page.evaluate('() => window.__recap.player.t')
+    assert 0 <= t < .5, f'back tap left t at {t}'
+
+
+@check
+def hold_pauses(page):
+    open_page(page, fixture='claude-code')
+    page.evaluate('() => { window.__recap.player.seek(0); window.__recap.player.play(); }')
+    box = page.locator('#stage').bounding_box()
+    page.mouse.move(box['x'] + box['width'] * .5, box['y'] + box['height'] * .5)
+    page.mouse.down()
+    page.wait_for_timeout(400)
+    t1 = page.evaluate('() => window.__recap.player.t')
+    page.wait_for_timeout(300)
+    t2 = page.evaluate('() => window.__recap.player.t')
+    page.mouse.up()
+    page.wait_for_timeout(300)
+    t3 = page.evaluate('() => window.__recap.player.t')
+    assert t1 == t2, f'still moving while held: {t1} then {t2}'
+    assert t3 > t2, f'did not resume after release: {t3}'
+    assert t3 < 5, f'a hold should never skip a slide: {t3}'
+
+
+@check
+def music_follows(page):
+    open_page(page, fixture='claude-code')
+    page.evaluate('() => { window.__recap.player.play(); window.__recap.player.seek(12); }')
+    at = page.evaluate('() => window.__recap.player.audio.currentTime')
+    assert abs(at - 12) < .1, f'music at {at}, expected 12'
+
+
 # ---------- runner ----------
 
 def run(names):

@@ -2,6 +2,9 @@
 import { parseReply } from './parse.js';
 import { planSlides } from './slides.js';
 import { createRenderer } from './renderer.js';
+import { createPlayer } from './player.js';
+import { loadMusic } from './audio.js';
+import { MUSIC_URL } from './config.js';
 
 const $ = id => document.getElementById(id);
 
@@ -13,9 +16,9 @@ async function startFromTest(raw) {
   for (const id of ['landing', 'paste', 'review', 'save']) $(id).hidden = true;
   $('player').hidden = false;
   const renderer = createRenderer($('stage'));
-  await renderer.load(slides, recap);
-  renderer.render(0);
-  window.__recap = { renderer, recap, slides, ready: true };
+  const [music] = await Promise.all([loadMusic(MUSIC_URL), renderer.load(slides, recap)]);
+  const player = createPlayer(renderer, { canvas: $('stage'), progressEl: $('progress'), music });
+  window.__recap = { renderer, player, recap, slides, ready: true };
 }
 
 if (window.__RECAP_TEST__) startFromTest(window.__RECAP_TEST__.recap);

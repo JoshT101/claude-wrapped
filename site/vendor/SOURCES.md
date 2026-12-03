@@ -7,3 +7,7 @@
 | `mediabunny.min.mjs` | npm `mediabunny`, `dist/bundles/mediabunny.min.mjs` (MPL-2.0) | 1.66.1 | 03-12-2026 |
 | `../fonts/archivo.woff2` | Google Fonts, Archivo latin, weights 500 to 900 (OFL) | v25 | 03-12-2026 |
 | `../fonts/archivo-narrow-italic.woff2` | Google Fonts, Archivo Narrow italic 700, latin (OFL) | v35 | 03-12-2026 |
+
+## Music
+
+- `site/assets/music/track.m4a`: PLACEHOLDER. Two sine tones (220 and 330 Hz, 60 s) made with ffmpeg. Replace with the track Josh picks from the free-licence shortlist, and record its source and licence here.
