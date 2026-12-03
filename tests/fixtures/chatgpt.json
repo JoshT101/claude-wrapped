@@ -1,0 +1,40 @@
+{
+  "version": 1,
+  "ai": "ChatGPT",
+  "source": "memory",
+  "from": null,
+  "to": null,
+  "messages": 2100,
+  "sessions": null,
+  "activeDays": null,
+  "longestStreakDays": null,
+  "peakHour": null,
+  "hourCounts": null,
+  "days": null,
+  "models": [],
+  "tokens": null,
+  "apiCostUSD": null,
+  "longestSession": {
+    "minutes": 412,
+    "messages": 388
+  },
+  "topTopics": [
+    {
+      "topic": "Web design",
+      "typicalAsk": "Make the hero feel less like a template"
+    },
+    {
+      "topic": "Video editing",
+      "typicalAsk": "Cut this to the voiceover"
+    },
+    {
+      "topic": "Uni assignments",
+      "typicalAsk": "Check my APA referencing"
+    }
+  ],
+  "personality": {
+    "title": "The Late-Night Builder",
+    "why": "Most of your sessions start after 10 pm and end with something shipped."
+  },
+  "signatureLine": "Make it feel less like AI."
+}

@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "ai": "Claude",
+  "surface": "claude-code",
+  "source": "local-records",
+  "from": "2026-01-03",
+  "to": "2026-12-03",
+  "messages": 48120,
+  "sessions": 1312,
+  "activeDays": 287,
+  "longestStreakDays": 41,
+  "peakHour": 23,
+  "hourCounts": [
+    310,
+    120,
+    40,
+    10,
+    5,
+    4,
+    12,
+    60,
+    420,
+    980,
+    1500,
+    1720,
+    1300,
+    1640,
+    1900,
+    2100,
+    2240,
+    2380,
+    1900,
+    2050,
+    2900,
+    3600,
+    4800,
+    6100
+  ],
+  "days": "42975318642975318642975318642975318642975018642075318042975308642905318602975308642970318640975310642970318642075318042975018642075318602975308642905318602975308642970318640975310642970318642075318042975018642075318602975308642905318602975308642970318640975310642970318642075318042975018642075318602975308642905318602975310642970318640",
+  "models": [
+    {
+      "name": "Opus 5.5",
+      "share": 0.62
+    },
+    {
+      "name": "Sonnet 5.5",
+      "share": 0.3
+    },
+    {
+      "name": "Haiku 5.5",
+      "share": 0.05
+    },
+    {
+      "name": "Opus 4.1",
+      "share": 0.03
+    }
+  ],
+  "tokens": 2140000000,
+  "apiCostUSD": 4312.6,
+  "longestSession": {
+    "minutes": 412,
+    "messages": 388
+  },
+  "topTopics": [
+    {
+      "topic": "Antidisestablishmentarianisms",
+      "typicalAsk": "Explain why this one word keeps breaking every single layout I make"
+    },
+    {
+      "topic": "网页设计和品牌视觉系统的长期维护与改进以及工作流程自动化优化方案",
+      "typicalAsk": "帮我把首页做得不那么像模板"
+    },
+    {
+      "topic": "Emoji",
+      "typicalAsk": "🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀🚀"
+    },
+    {
+      "topic": "Fourth topic",
+      "typicalAsk": "Dropped"
+    },
+    {
+      "topic": "Fifth topic",
+      "typicalAsk": "Dropped"
+    }
+  ],
+  "personality": {
+    "title": "The Relentless Late Night Pixel Pusher",
+    "why": "You open a session after dinner, promise yourself one small fix, and close it at two in the morning with three brand new features shipped."
+  },
+  "signatureLine": "اجعلها تبدو أقل شبهاً بالذكاء الاصطناعي اجعلها تبدو أقل شبهاً بالذكاء الاصطناعي "
+}

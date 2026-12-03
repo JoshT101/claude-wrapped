@@ -1,0 +1,85 @@
+I counted your 2026 from Claude Code's own records. Here is your recap.
+
+```json
+{
+  "version": 1,
+  "ai": "Claude",
+  "surface": "claude-code",
+  "source": "local-records",
+  "from": "2026-01-03",
+  "to": "2026-12-03",
+  "messages": 48120,
+  "sessions": 1312,
+  "activeDays": 287,
+  "longestStreakDays": 41,
+  "peakHour": 23,
+  "hourCounts": [
+    310,
+    120,
+    40,
+    10,
+    5,
+    4,
+    12,
+    60,
+    420,
+    980,
+    1500,
+    1720,
+    1300,
+    1640,
+    1900,
+    2100,
+    2240,
+    2380,
+    1900,
+    2050,
+    2900,
+    3600,
+    4800,
+    6100
+  ],
+  "days": "42975318642975318642975318642975318642975018642075318042975308642905318602975308642970318640975310642970318642075318042975018642075318602975308642905318602975308642970318640975310642970318642075318042975018642075318602975308642905318602975308642970318640975310642970318642075318042975018642075318602975308642905318602975310642970318640",
+  "models": [
+    {
+      "name": "Opus 5.5",
+      "share": 0.62
+    },
+    {
+      "name": "Sonnet 5.5",
+      "share": 0.3
+    },
+    {
+      "name": "Haiku 5.5",
+      "share": 0.08
+    }
+  ],
+  "tokens": 2140000000,
+  "apiCostUSD": 4312.6,
+  "longestSession": {
+    "minutes": 412,
+    "messages": 388
+  },
+  "topTopics": [
+    {
+      "topic": "Web design",
+      "typicalAsk": "Make the hero feel less like a template"
+    },
+    {
+      "topic": "Video editing",
+      "typicalAsk": "Cut this to the voiceover"
+    },
+    {
+      "topic": "Uni assignments",
+      "typicalAsk": "Check my APA referencing"
+    }
+  ],
+  "personality": {
+    "title": "The Late-Night Builder",
+    "why": "Most of your sessions start after 10 pm and end with something shipped."
+  },
+  "signatureLine": "Make it feel less like AI."
+}
+```
+
+Nothing was changed or deleted.

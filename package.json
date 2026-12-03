@@ -1,0 +1,9 @@
+{
+  "name": "claude-recap",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/",
+    "serve": "python tests/serve.py"
+  }
+}
