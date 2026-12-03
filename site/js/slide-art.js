@@ -2,7 +2,7 @@
 // Copy follows Josh's voice rules: Australian English, no em dashes, single quotes.
 import { YEAR, CREDIT, FONT_COND } from './config.js';
 import { textLayer, canvasLayer, wrapLines, W } from './layers.js';
-import { fmtCount, fmtBig, fmtUSD, fmtHour, fmtDuration, plural, isEstimated, periodLabel, coveredDays } from './derive.js';
+import { fmtCount, fmtBig, fmtUSD, fmtHour, fmtDuration, plural, isEstimated, periodLabel, coveredDays, midSentence } from './derive.js';
 
 // The heat-map pack's palettes, and the text colours that sit on each
 const PALETTES = () => window.BG_PACKS.find(p => p.id === 'heatmap').palettes;
@@ -144,7 +144,7 @@ export function buildSlide(gl, spec, recap) {
       const below = cells.length ? 560 + Math.ceil(cells.length / 2) * 250 : 600;
       if (recap.personality.title) layers.push(T({ lines: [recap.personality.title.toUpperCase()], family: FONT_COND, italic: true, weight: 700, size: 110,
         fill: palette[0], stroke: palette[3], strokeW: 4, glow: true, maxW: 860, y: below + 40, anim: blurIn(1) }));
-      if (recap.topTopics[0]) layers.push(T({ lines: [`Mostly ${recap.topTopics[0].topic.toLowerCase()}`], weight: 600, size: 46, maxW: 860, y: below + 190, anim: blurIn(1.2) }));
+      if (recap.topTopics[0]) layers.push(T({ lines: [`Mostly ${midSentence(recap.topTopics[0].topic)}`], weight: 600, size: 46, maxW: 860, y: below + 190, anim: blurIn(1.2) }));
       if (est) layers.push(note(below + 290));
       break;
     }

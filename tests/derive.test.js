@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseReply } from '../site/js/parse.js';
-import { periodLabel, coveredDays, isEstimated, fmtBig, fmtUSD, fmtHour, fmtDuration, plural } from '../site/js/derive.js';
+import { periodLabel, coveredDays, isEstimated, fmtBig, fmtUSD, fmtHour, fmtDuration, plural, midSentence } from '../site/js/derive.js';
 
 const recap = name => parseReply(fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')).recap;
 
@@ -39,3 +39,11 @@ test('period label', () => {
 test('covered days', () => assert.equal(coveredDays(recap('short-history.json')), 22));
 
 test('memory recaps are estimates', () => assert.equal(isEstimated(recap('claude-ai.json')), true));
+
+test('a topic mid-sentence keeps its acronyms', () => {
+  assert.equal(midSentence('AI tools and agents'), 'AI tools and agents');
+  assert.equal(midSentence('Web design for small biz'), 'web design for small biz');
+  assert.equal(midSentence('iOS apps'), 'iOS apps');
+  assert.equal(midSentence('A'), 'a');
+  assert.equal(midSentence(''), '');
+});

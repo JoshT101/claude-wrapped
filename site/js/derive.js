@@ -48,3 +48,10 @@ export function fmtDuration(minutes) {
 }
 
 export const plural = (n, one, many) => `${count.format(n)} ${n === 1 ? one : many}`;
+
+// A topic placed mid-sentence ('Mostly web design'): lowercase its first letter,
+// unless the first word is an acronym or brand like 'AI' or 'iOS', which keeps its capitals.
+export function midSentence(topic) {
+  const first = topic.split(' ')[0];
+  return /[A-Z]/.test(first.slice(1)) ? topic : topic.charAt(0).toLowerCase() + topic.slice(1);
+}
