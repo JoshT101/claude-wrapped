@@ -152,11 +152,14 @@ $('to-save').addEventListener('click', () => {
   $('video-detail').textContent = `${Math.round(renderer.duration)} s${music ? ', with music' : ''}`;
   $('images-detail').textContent = plural(Math.round(renderer.duration / SLIDE_SECONDS), 'image', 'images');
   show('save');
+  showSummaryCard();
 });
 
 // ---------- 5 save ----------
 
 const canShareFiles = files => !!navigator.canShare?.({ files });
+// the save screen shows the summary card, settled; exports draw every frame through the same canvas, so redraw it after
+const showSummaryCard = () => renderer.render(renderer.duration - 0.8);
 function setLabel(btn, text) { rollLabel(btn.querySelector('.lab'), text); }
 
 $('save-video').addEventListener('click', async () => {
@@ -182,6 +185,7 @@ $('save-video').addEventListener('click', async () => {
     btn.disabled = false;
     $('video-progress').hidden = true; $('keep-open').hidden = true;
     fill.style.setProperty('transform', 'scaleX(0)');
+    showSummaryCard();
   }
 });
 
@@ -190,6 +194,7 @@ $('save-images').addEventListener('click', async () => {
   if (images) { await saveFiles(images); return; }
   btn.disabled = true;
   const blobs = await exportPngs(renderer);
+  showSummaryCard();
   const files = blobs.map((b, i) => new File([b], `claude-recap-${YEAR}-${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
   btn.disabled = false;
   if (canShareFiles(files)) { images = files; setLabel(btn, 'Share images'); }
