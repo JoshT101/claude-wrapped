@@ -377,6 +377,37 @@ def copy_failure_is_honest(page):
     assert box.is_visible() and 'Claude' in box.input_value(), 'no way to copy the prompt by hand'
 
 
+@check
+def copied_tag_clear(page):
+    """The 'Copied' tag must not land on any text, on the narrowest phones too."""
+    for width in (360, 390, 1280):
+        page.set_viewport_size({'width': width, 'height': 800})
+        page.goto(BASE + '/')
+        page.click('#copy-prompt')
+        page.wait_for_timeout(450)
+        hits = page.evaluate("""() => {
+          const t = document.querySelector('#copy-prompt .tag').getBoundingClientRect();
+          return [...document.querySelectorAll('#landing h1, #landing p, #landing .jt')].filter(el => {
+            const r = el.getBoundingClientRect();
+            return r.width && !(r.right <= t.left || r.left >= t.right || r.bottom <= t.top || r.top >= t.bottom);
+          }).map(el => el.className || el.tagName);
+        }""")
+        assert not hits, f'at {width}px the Copied tag covers {hits}'
+
+
+@check
+def label_rolls_a_full_line(page):
+    """On hover a roll button's label moves by exactly one line, so one clean copy shows, not two halves."""
+    page.goto(BASE + '/')
+    page.hover('#copy-prompt')
+    page.wait_for_timeout(1200)
+    lab, moved = page.evaluate("""() => {
+      const l = document.querySelector('#copy-prompt .lab'), sp = l.querySelector('span');
+      return [l.getBoundingClientRect().height, -new DOMMatrix(getComputedStyle(sp).transform).m42];
+    }""")
+    assert abs(moved - lab) < .5, f'label moved {moved:.2f}px, a line is {lab:.2f}px'
+
+
 # reads an exported MP4 back with Mediabunny and reports what's inside
 EXPORT_JS = """async (hide) => {
   const { exportVideo } = await import('/js/export.js');
@@ -396,7 +427,10 @@ EXPORT_JS = """async (hide) => {
   const input = new mb.Input({ source: new mb.BlobSource(out.blob), formats: mb.ALL_FORMATS });
   const v = await input.getPrimaryVideoTrack(), a = await input.getPrimaryAudioTrack();
   const stats = await v.computePacketStats();
-  return { ms, hasAudio: out.hasAudio, duration: await input.computeDuration(),
+  const keys = [];
+  for await (const pk of new mb.EncodedPacketSink(v).packets()) if (pk.type === 'key') keys.push(Math.round(pk.timestamp * 30));
+  const starts = Array.from({ length: r.renderer.count }, (_, i) => Math.round(r.renderer.start(i) * 30));
+  return { ms, hasAudio: out.hasAudio, duration: await input.computeDuration(), keys, starts,
     video: { codec: v.codec, w: v.displayWidth, h: v.displayHeight, packets: stats.packetCount },
     audio: a ? a.codec : null, tracks: (await input.getTracks()).length };
 }"""
@@ -411,6 +445,8 @@ def exports_mp4(page):
     assert info['video'] == {'codec': 'avc', 'w': 1080, 'h': 1920, 'packets': 1740}, info
     assert abs(info['duration'] - 58) <= .05, info
     assert info['audio'] == 'aac' and info['hasAudio'] and info['tracks'] == 2, info
+    # keyframes only where slides change, so the small sharpness jump at each one hides in the blur
+    assert info['keys'] == info['starts'], f"keyframes at {info['keys']}, slides start at {info['starts']}"
 
 
 @check

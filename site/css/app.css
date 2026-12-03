@@ -46,7 +46,8 @@ h2, .narrow h1 { font: 800 24px/1.1 var(--display); letter-spacing: -.01em; line
 .b.wide { width: 100%; margin-top: 16px; }
 .b.small { height: 40px; padding: 0 16px; font-size: 14px; }
 .b:disabled { opacity: .5; cursor: default; }
-.lab { display: inline-flex; overflow: hidden; height: 1.25em; line-height: 1.25; }
+/* flex-start, so each letter keeps both of its lines; stretched to one line, the hover roll only moved half way */
+.lab { display: inline-flex; align-items: flex-start; overflow: hidden; height: 1.25em; line-height: 1.25; }
 .lab span { display: inline-flex; flex-direction: column; transition: transform min(calc(.55s * var(--tm)), var(--tcap)) var(--expo); transition-delay: calc(var(--i) * 18ms); }
 .lab span::after { content: attr(data-c); }
 @media (hover: hover) and (pointer: fine) { .b:hover .lab span { transform: translateY(-50%); } }
@@ -64,8 +65,9 @@ h2, .narrow h1 { font: 800 24px/1.1 var(--display); letter-spacing: -.01em; line
 .disc .i-tick { opacity: 0; transform: scale(.9); filter: blur(4px); }
 .copied .disc .i-copy { opacity: 0; transform: scale(.9); filter: blur(4px); }
 .copied .disc .i-tick { opacity: 1; transform: none; filter: none; }
-.tag { position: absolute; right: 0; bottom: calc(100% + 8px); font: 700 12px var(--sans); background: var(--fg); color: var(--bg); padding: 4px 8px; border-radius: 7px; opacity: 0; transform: translateY(4px); transition: opacity min(calc(.2s * var(--tm)), var(--tcap)), transform min(calc(.3s * var(--tm)), var(--tcap)) var(--expo); pointer-events: none; }
-.copied .tag { opacity: 1; transform: none; }
+/* beside the button, not above it: above, it landed on the pitch's second line on narrow phones */
+.tag { position: absolute; left: calc(100% + 10px); top: 50%; white-space: nowrap; font: 700 12px var(--sans); background: var(--fg); color: var(--bg); padding: 4px 8px; border-radius: 7px; opacity: 0; transform: translate(-4px, -50%); transition: opacity min(calc(.2s * var(--tm)), var(--tcap)), transform min(calc(.3s * var(--tm)), var(--tcap)) var(--expo); pointer-events: none; }
+.copied .tag { opacity: 1; transform: translateY(-50%); }
 
 .back { color: var(--muted); font-size: 14px; padding: 8px 0; }
 @media (hover: hover) and (pointer: fine) { .back:hover { color: var(--fg); } }

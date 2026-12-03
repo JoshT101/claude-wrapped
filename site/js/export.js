@@ -30,6 +30,9 @@ export async function exportVideo(renderer, music, onProgress = () => {}) {
 
   if (audio) { await audio.add(await mixdown(music, seconds)); audio.close(); }
 
+  // Keyframes go only where a slide changes. Each one sharpens the grain a touch, which flickers on a
+  // held slide but disappears inside a slide change's blur.
+  const keyFrames = new Set(Array.from({ length: renderer.count }, (_, i) => Math.round(renderer.start(i) * FPS)));
   for (let f = 0; f < total; f++) {
     if (f % 10 === 0) {
       onProgress(f, total);
@@ -37,7 +40,7 @@ export async function exportVideo(renderer, music, onProgress = () => {}) {
       await whenVisible();
     }
     renderer.render(f / FPS);
-    await video.add(f / FPS, 1 / FPS);   // the canvas is captured before this first awaits
+    await video.add(f / FPS, 1 / FPS, { keyFrame: keyFrames.has(f) });   // the canvas is captured before this first awaits
   }
   video.close();
   await output.finalize();
