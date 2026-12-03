@@ -203,6 +203,64 @@ def music_follows(page):
     assert abs(at - 12) < .1, f'music at {at}, expected 12'
 
 
+# reads an exported MP4 back with Mediabunny and reports what's inside
+EXPORT_JS = """async (hide) => {
+  const { exportVideo } = await import('/js/export.js');
+  const mb = await import('/vendor/mediabunny.min.mjs');
+  const r = window.__recap, t0 = performance.now();
+  const out = await exportVideo(r.renderer, r.music ? r.music.buffer : null, (f) => {
+    if (hide && f === 100) {
+      Object.defineProperty(document, 'hidden', { configurable: true, get: () => true });
+      document.dispatchEvent(new Event('visibilitychange'));
+      setTimeout(() => {
+        Object.defineProperty(document, 'hidden', { configurable: true, get: () => false });
+        document.dispatchEvent(new Event('visibilitychange'));
+      }, 500);
+    }
+  });
+  const ms = performance.now() - t0;
+  const input = new mb.Input({ source: new mb.BlobSource(out.blob), formats: mb.ALL_FORMATS });
+  const v = await input.getPrimaryVideoTrack(), a = await input.getPrimaryAudioTrack();
+  const stats = await v.computePacketStats();
+  return { ms, hasAudio: out.hasAudio, duration: await input.computeDuration(),
+    video: { codec: v.codec, w: v.displayWidth, h: v.displayHeight, packets: stats.packetCount },
+    audio: a ? a.codec : null, tracks: (await input.getTracks()).length };
+}"""
+
+
+@check
+def exports_mp4(page):
+    open_page(page, fixture='claude-code')
+    info = page.evaluate(EXPORT_JS, False)
+    print(f'  export took {info["ms"] / 1000:.1f} s')
+    assert info['video'] == {'codec': 'avc', 'w': 1080, 'h': 1920, 'packets': 1500}, info
+    assert abs(info['duration'] - 50) <= .05, info
+    assert info['audio'] == 'aac' and info['hasAudio'] and info['tracks'] == 2, info
+
+
+@check
+def export_survives_hidden(page):
+    open_page(page, fixture='claude-code')
+    info = page.evaluate(EXPORT_JS, True)
+    assert abs(info['duration'] - 50) <= .05, info
+    assert info['video']['packets'] == 1500, info
+
+
+@check
+def exports_pngs(page):
+    open_page(page, fixture='claude-code')
+    sizes = page.evaluate("""async () => {
+      const { exportPngs } = await import('/js/export.js');
+      const blobs = await exportPngs(window.__recap.renderer);
+      return Promise.all(blobs.map(async b => {
+        const im = await createImageBitmap(b);
+        return [b.type, im.width, im.height];
+      }));
+    }""")
+    assert len(sizes) == 10, sizes
+    assert all(s == ['image/png', 1080, 1920] for s in sizes), sizes
+
+
 # ---------- runner ----------
 
 def run(names):

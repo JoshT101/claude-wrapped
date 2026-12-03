@@ -18,7 +18,7 @@ async function startFromTest(raw) {
   const renderer = createRenderer($('stage'));
   const [music] = await Promise.all([loadMusic(MUSIC_URL), renderer.load(slides, recap)]);
   const player = createPlayer(renderer, { canvas: $('stage'), progressEl: $('progress'), music });
-  window.__recap = { renderer, player, recap, slides, ready: true };
+  window.__recap = { renderer, player, music, recap, slides, ready: true };
 }
 
 if (window.__RECAP_TEST__) startFromTest(window.__RECAP_TEST__.recap);
