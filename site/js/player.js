@@ -66,11 +66,14 @@ export function createPlayer(renderer, { canvas, progressEl, music, onEnd }) {
   // tap right two thirds = next, left third = back, hold = pause until release
   let holdTimer = 0;
   function down(e) {
+    if (!e.isPrimary) return;   // a second finger is a pinch the browser handles, not a tap or a hold
+    clearTimeout(holdTimer);
     pressAt = performance.now();
     holdTimer = setTimeout(() => { if (playing) { t = now(); held = true; audio?.stop(); } }, HOLD_MS);
     canvas.setPointerCapture?.(e.pointerId);
   }
   function up(e) {
+    if (!e.isPrimary) return;
     clearTimeout(holdTimer);
     if (held) {
       held = false; startT = t; startedAt = performance.now();

@@ -408,6 +408,58 @@ def label_rolls_a_full_line(page):
     assert abs(moved - lab) < .5, f'label moved {moved:.2f}px, a line is {lab:.2f}px'
 
 
+@check
+def pinch_does_not_stick_pause(page):
+    """Two fingers on the story (a pinch the browser takes over) must not leave it paused."""
+    open_page(page, fixture='claude-code')
+    page.evaluate("""() => {
+      const c = window.__recap.renderer.canvas, at = (type, id, primary) => c.dispatchEvent(new PointerEvent(type,
+        { pointerId: id, isPrimary: primary, pointerType: 'touch', clientX: 50, clientY: 50, bubbles: true }));
+      window.__recap.player.play();
+      at('pointerdown', 1, true); at('pointerdown', 2, false);
+      at('pointercancel', 1, true); at('pointercancel', 2, false);
+    }""")
+    page.wait_for_timeout(500)
+    a = page.evaluate('window.__recap.player.t')
+    page.wait_for_timeout(600)
+    b = page.evaluate('window.__recap.player.t')
+    assert b - a > .4, f'story stuck paused after a pinch (t {a:.2f} then {b:.2f})'
+
+
+@check
+def phone_tap_targets(page):
+    """Every control on the paste and review screens and in the footer answers a 44 x 44 px finger."""
+    page.set_viewport_size({'width': 390, 'height': 844})
+    open_page(page)
+    page.get_by_role('button', name='Paste the reply').click()
+    page.get_by_label("Claude's reply").fill((FIXTURES / 'reply-with-prose.txt').read_text(encoding='utf-8'))
+    page.get_by_role('button', name='Make my recap').click()
+    page.wait_for_timeout(500)
+    small = page.evaluate("""() => [...document.querySelectorAll('#review .back, footer a')].filter(e => e.offsetParent).filter(e => {
+      e.scrollIntoView({ block: 'center' });
+      const r = e.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      return [[-21, 0], [21, 0], [0, -21], [0, 21]].some(([dx, dy]) => {
+        const hit = document.elementFromPoint(cx + dx, cy + dy);
+        return !hit || !e.contains(hit) && hit !== e;
+      });
+    }).map(e => e.textContent.trim())""")
+    assert not small, f'under 44 px to a finger: {small}'
+
+
+@check
+def phone_baseline(page):
+    """No grey tap flash anywhere, no pull-to-refresh wiping a recap, no selectable button labels."""
+    open_page(page)
+    got = page.evaluate("""() => {
+      const h = getComputedStyle(document.documentElement), b = getComputedStyle(document.querySelector('.back'));
+      return { flash: h.webkitTapHighlightColor, pull: h.overscrollBehaviorY, select: b.userSelect || b.webkitUserSelect, touch: b.touchAction };
+    }""")
+    assert got['flash'] == 'rgba(0, 0, 0, 0)', got
+    assert got['pull'] == 'none', got
+    assert got['select'] == 'none', got
+    assert got['touch'] == 'manipulation', got
+
+
 # reads an exported MP4 back with Mediabunny and reports what's inside
 EXPORT_JS = """async (hide) => {
   const { exportVideo } = await import('/js/export.js');
