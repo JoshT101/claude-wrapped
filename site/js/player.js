@@ -50,6 +50,7 @@ export function createPlayer(renderer, { canvas, progressEl, music, onEnd }) {
 
   const api = {
     get t() { return t; },
+    get playing() { return playing; },
     audio,
     get muted() { return audio ? audio.muted : true; },
     set muted(v) { if (audio) audio.muted = v; },

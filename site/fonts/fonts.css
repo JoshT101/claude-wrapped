@@ -1,6 +1,6 @@
 /* Self-hosted, so the page never calls another server.
-   Archivo (page UI) is from Google Fonts. Mona Sans (slides, OFL-1.1, GitHub) is cut into two fixed
-   widths, because canvas text can't set font width in every browser. Geist (the jt. logo) is Vercel's, OFL-1.1. */
+   Archivo (page UI) is from Google Fonts. Mona Sans (slides, OFL-1.1, GitHub) is cut into fixed
+   widths and weights, because canvas text can't set either on a variable font in every browser. Geist (the jt. logo) is Vercel's, OFL-1.1. */
 @font-face {
   font-family: 'Archivo';
   font-style: normal;
@@ -8,24 +8,31 @@
   font-display: block;
   src: url(archivo.woff2) format('woff2');
 }
+/* Mona Sans is cut into fixed weights and widths: Safari's canvas ignores font-weight on variable fonts. */
 @font-face {
   font-family: 'Mona Sans Wide';
-  font-weight: 500 800;
+  font-weight: 800;
   font-display: block;
-  src: url(mona-wide.woff2) format('woff2');
+  src: url(mona-wide-800.woff2) format('woff2');
 }
 @font-face {
-  /* digits only, with tabular figures switched on, so a counting number doesn't wobble */
+  /* digits only, with tabular figures, so a counting number doesn't wobble */
   font-family: 'Mona Sans Wide Figures';
-  font-weight: 500 800;
+  font-weight: 800;
   font-display: block;
-  src: url(mona-figures.woff2) format('woff2');
+  src: url(mona-figures-800.woff2) format('woff2');
 }
 @font-face {
   font-family: 'Mona Sans';
-  font-weight: 400 700;
+  font-weight: 500;
   font-display: block;
-  src: url(mona.woff2) format('woff2');
+  src: url(mona-500.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Mona Sans';
+  font-weight: 700;
+  font-display: block;
+  src: url(mona-700.woff2) format('woff2');
 }
 @font-face {
   font-family: 'Geist';

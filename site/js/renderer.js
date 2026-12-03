@@ -128,6 +128,7 @@ function sideCanvas(w, h) {
 
 export function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', { preserveDrawingBuffer: true, antialias: false, alpha: false, premultipliedAlpha: true });
+  if (!gl) throw new Error('no-webgl2');
   const field = sideCanvas(108, 192);
   const foils = { a: sideCanvas(280, 400), b: sideCanvas(280, 400) };
 
@@ -180,7 +181,7 @@ export function createRenderer(canvas) {
 
     // build every slide's layers, then wait until bg.js has compiled each look
     async load(specs, recap) {
-      const fonts = [`800 40px "${FONT_WIDE}"`, `500 40px "${FONT_WIDE}"`, `800 40px "${FONT_FIGURES}"`, `500 40px "${FONT_TEXT}"`, `700 40px "${FONT_TEXT}"`, `400 40px "${FONT_LOGO}"`];
+      const fonts = [`800 40px "${FONT_WIDE}"`, `800 40px "${FONT_FIGURES}"`, `500 40px "${FONT_TEXT}"`, `700 40px "${FONT_TEXT}"`, `400 40px "${FONT_LOGO}"`];
       await Promise.race([Promise.all(fonts.map(f => document.fonts.load(f))), new Promise(r => setTimeout(r, 3000))]);
       for (const L of [...chrome, ...slides.flatMap(s => s.layers)]) if (L.tex) gl.deleteTexture(L.tex);
       chrome = buildChrome(gl, recap);

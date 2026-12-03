@@ -43,7 +43,7 @@ def open_page(page, fixture=None, ua=None):
 def shell_loads_clean(page):
     open_page(page)
     # fonts load on first use, so ask for both faces; this proves the files load under the CSP
-    faces = ['700 40px Archivo', '800 40px "Mona Sans Wide"', '500 40px "Mona Sans"', '400 40px Geist']
+    faces = ['700 40px Archivo', '800 40px "Mona Sans Wide"', '800 40px "Mona Sans Wide Figures"', '500 40px "Mona Sans"', '700 40px "Mona Sans"', '400 40px Geist']
     page.evaluate(f"Promise.all({json.dumps(faces)}.map(f => document.fonts.load(f)))")
     for f in faces:
         assert page.evaluate(f"document.fonts.check({json.dumps(f)})"), f'{f} did not load'
@@ -163,6 +163,32 @@ def card_turns_over(page):
       const seen = t => r.debugLayerState(t).filter(l => (l.role === 'front' || l.role === 'back') && l.alpha > .5).map(l => l.role);
       return { packed: seen(r.start(i) + 1), out: seen(r.start(i) + 4.6), turned: seen(r.still(i)) }; }""")
     assert 'back' not in got['out'] and 'front' in got['out'] and 'back' in got['turned'] and 'front' not in got['turned'], got
+
+
+@check
+def no_webgl2_says_so(page):
+    # an old browser without WebGL 2 gets a plain message and a working Copy prompt, not a dead page
+    page.add_init_script("""const real = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (type, ...rest) { return type === 'webgl2' ? null : real.call(this, type, ...rest); };""")
+    page.goto(BASE + '/')
+    page.wait_for_timeout(1500)
+    msg = page.evaluate("(() => { const m = document.getElementById('nogl'); return m && !m.hidden ? m.textContent : null; })()")
+    assert msg and 'Chrome' in msg, msg
+    page.click('#copy-prompt')
+    assert page.evaluate("document.getElementById('to-paste').disabled"), 'Paste should be off when nothing can be drawn'
+
+
+@check
+def player_keys(page):
+    # keyboard users can skip with the arrow keys and pause with Space
+    open_page(page, fixture='claude-code')
+    page.evaluate('window.__recap.player.play()')
+    page.keyboard.press('ArrowRight'); page.keyboard.press('ArrowRight')
+    assert page.evaluate('window.__recap.renderer.slideAt(window.__recap.player.t)') == 2
+    page.keyboard.press('ArrowLeft')
+    assert page.evaluate('window.__recap.renderer.slideAt(window.__recap.player.t)') == 1
+    page.keyboard.press('Space')
+    assert not page.evaluate('window.__recap.player.playing'), 'Space should pause'
 
 
 @check

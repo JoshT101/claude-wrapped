@@ -13,7 +13,8 @@ import { $, el, rollLabel, fillArrows } from './ui.js';
 
 const SCREENS = ['landing', 'paste', 'review', 'player', 'save'];
 const story = $('story'), stage = $('stage');
-const renderer = createRenderer(stage);
+// null when the browser has no WebGL 2; the page then says so instead of failing silently
+const renderer = (() => { try { return createRenderer(stage); } catch { return null; } })();
 
 let player = null;          // the running player (sample on landing, theirs after 'Play my recap')
 let recap = null;           // the parsed reply
@@ -155,6 +156,15 @@ $('to-save').addEventListener('click', () => {
   showSummaryCard();
 });
 
+// keyboard: arrows skip, Space pauses and plays, while the player screen is showing
+document.addEventListener('keydown', e => {
+  if ($('player').hidden || !player || e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'ArrowRight') player.next();
+  else if (e.key === 'ArrowLeft') player.prev();
+  else if (e.key === ' ' && e.target.tagName !== 'BUTTON') { e.preventDefault(); player.playing ? player.pause() : player.play(); }
+  else return;
+});
+
 // ---------- 5 save ----------
 
 const canShareFiles = files => !!navigator.canShare?.({ files });
@@ -178,7 +188,7 @@ $('save-video').addEventListener('click', async () => {
     else await saveFiles(file);
   } catch (err) {
     $('video-note').textContent = err.message === 'no-h264'
-      ? 'Open in Safari or Chrome to save the video.'
+      ? "This browser can't make the video. Save the images, or try the latest Chrome or Safari."
       : "The video didn't save. Try again, or save the images.";
     $('video-note').hidden = false;
   } finally {
@@ -244,5 +254,9 @@ if (new URLSearchParams(location.search).has('fps')) {
   requestAnimationFrame(tick);
 }
 
-if (window.__RECAP_TEST__) startFromTest(window.__RECAP_TEST__.recap);
+if (!renderer) {
+  $('nogl').hidden = false;
+  $('to-paste').disabled = true;
+  document.querySelector('.sample').hidden = true;
+} else if (window.__RECAP_TEST__) startFromTest(window.__RECAP_TEST__.recap);
 else sampleReady = startSample();

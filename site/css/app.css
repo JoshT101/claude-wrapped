@@ -1,7 +1,7 @@
 /* Claude wrapped: a dark shell around the story. Tokens are jjt-canvas kit.css (dark theme);
    buttons are its roll-button, switches its switches.html, the text box its float-input. */
 :root {
-  --bg: #161617; --card: #1E1E21; --fg: #F2F0EA; --muted: #A4A29B; --faint: #6B6B73;
+  --bg: #161617; --card: #1E1E21; --fg: #F2F0EA; --muted: #A4A29B; --faint: #85858D;
   --line: #2C2C31; --soft: #26262A; --strong: #3A3A40; --hover: #232327;
   --accent: #B7A9FF; --bad: #F06A58; --bad-soft: #2E1816; --good: #3DBE74;
   --r: 14px;
@@ -24,7 +24,8 @@ svg { display: block; }
 
 main { flex: 1; width: 100%; max-width: 1080px; margin: 0 auto; padding: 24px 16px; }
 h1 { font-size: clamp(40px, 7vw, 64px); font-weight: 900; letter-spacing: -.03em; line-height: 1; }
-h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; margin: 14px 0 18px; }
+/* each later screen's title is its page's h1, styled smaller than the landing's */
+h2, .narrow h1 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; text-wrap: balance; margin: 14px 0 18px; }
 
 /* screens fade up a touch on arrival */
 .screen { animation: arrive min(calc(.35s * var(--tm)), var(--tcap)) var(--expo); }
@@ -137,6 +138,7 @@ h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1
 .bar i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .2s linear; }
 .note { color: var(--muted); font-size: 13px; margin: -4px 0 12px; }
 
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 footer { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; padding: 16px 16px max(16px, env(safe-area-inset-bottom)); color: var(--faint); font-size: 13px; }
 footer a { color: var(--muted); text-decoration: none; }
 @media (hover: hover) and (pointer: fine) { footer a:hover { color: var(--fg); } }

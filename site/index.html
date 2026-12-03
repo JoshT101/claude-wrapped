@@ -13,6 +13,8 @@
 <body>
   <!-- Instagram, X and TikTok open links in their own browser, which blocks saving files -->
   <p id="inapp" class="banner" hidden>Saving doesn't work inside this app. Open this page in Safari or Chrome.</p>
+  <!-- the recap is drawn with WebGL 2; very old browsers don't have it -->
+  <p id="nogl" class="banner" hidden>This browser can't draw the recap. Try the latest Chrome, Safari or Firefox.</p>
 
   <main>
     <!-- 1 Landing: the pitch, the prompt and a sample recap playing -->
@@ -57,7 +59,7 @@
     <!-- 2 Paste -->
     <section id="paste" class="screen narrow" hidden>
       <button class="back" type="button" data-to="landing">Back</button>
-      <h2>Paste Claude's reply</h2>
+      <h1>Paste Claude's reply</h1>
       <form id="paste-form" class="f" novalidate>
         <textarea id="reply" placeholder=" " spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
         <label for="reply">Claude's reply</label>
@@ -69,13 +71,14 @@
     <!-- 3 Review: one switch per slide, cost first -->
     <section id="review" class="screen narrow" hidden>
       <button class="back" type="button" data-to="paste">Back</button>
-      <h2>Pick your slides</h2>
+      <h1>Pick your slides</h1>
       <div id="slide-list" class="card"></div>
       <button id="play" class="b light wide" type="button"><span class="lab">Play my recap</span><span class="arr" aria-hidden="true"></span></button>
     </section>
 
     <!-- 4 Player -->
     <section id="player" class="screen" hidden>
+      <h1 class="sr-only">Your recap</h1>
       <div class="slot"></div>
       <div class="controls">
         <button id="mute" class="icon-btn" type="button" aria-label="Mute music" aria-pressed="false">
@@ -89,7 +92,7 @@
     <!-- 5 Save -->
     <section id="save" class="screen narrow" hidden>
       <button class="back" type="button" data-to="player">Back to recap</button>
-      <h2>Save your recap</h2>
+      <h1>Save your recap</h1>
       <div class="slot"></div>
       <div class="card">
         <div class="row">
