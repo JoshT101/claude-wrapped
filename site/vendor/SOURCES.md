@@ -10,4 +10,4 @@
 
 ## Music
 
-- `site/assets/music/track.m4a`: PLACEHOLDER. Two sine tones (220 and 330 Hz, 60 s) made with ffmpeg. Replace with the track Josh picks from the free-licence shortlist, and record its source and licence here.
+- `site/assets/music/track.m4a`: 'Upbeat Electronic' by AtlasAudio, https://pixabay.com/music/upbeat-upbeat-electronic-617615/ (Pixabay Content License, Content ID registered). First 60 s of the 2:18 track, normalised to -14 LUFS with a 1.5 s fade, AAC 128k stereo. Downloaded 03-12-2026.
