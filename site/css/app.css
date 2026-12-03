@@ -1,0 +1,10 @@
+/* Page styles. Screens are built in Task 9; this is the dark shell. */
+:root {
+  --bg: #161617;
+  --ink: #f2f0ea;
+  --muted: #a4a29b;
+  --sans: 'Archivo', system-ui, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+[hidden] { display: none !important; }

@@ -1,0 +1,136 @@
+"""Browser smoke checks, run in installed Chrome (Chromium has no H.264 or AAC).
+Usage: python tests/smoke.py [check ...]   (every check when none are named)
+Set RECAP_BASE to test a deployed copy instead of the local server.
+Every check fails on any console error, CSP violation or request to another origin."""
+import json
+import os
+import pathlib
+import sys
+import threading
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+import serve  # noqa: E402
+
+FIXTURES = pathlib.Path(__file__).resolve().parent / 'fixtures'
+BASE = os.environ.get('RECAP_BASE', f'http://127.0.0.1:{serve.PORT}').rstrip('/')
+CHECKS = {}
+
+
+def check(fn):
+    """Register a check by its function name."""
+    CHECKS[fn.__name__] = fn
+    return fn
+
+
+def open_page(page, fixture=None, ua=None):
+    """Load the site, optionally pretending to be another browser or starting from a fixture recap."""
+    if ua:
+        page.add_init_script(f"Object.defineProperty(navigator, 'userAgent', {{ get: () => {json.dumps(ua)} }});")
+    if fixture:
+        recap = (FIXTURES / f'{fixture}.json').read_text(encoding='utf-8')
+        page.add_init_script(f'window.__RECAP_TEST__ = {{ recap: {recap} }};')
+    page.goto(BASE + '/')
+    if fixture:
+        page.wait_for_function('window.__recap && window.__recap.ready', timeout=15000)
+
+
+# ---------- checks ----------
+
+@check
+def shell_loads_clean(page):
+    open_page(page)
+    # fonts load on first use, so ask for both faces; this proves the files load under the CSP
+    page.evaluate("Promise.all([document.fonts.load('700 40px Archivo'), document.fonts.load('italic 700 40px \"Archivo Narrow\"')])")
+    assert page.evaluate("document.fonts.check('700 40px Archivo')"), 'Archivo did not load'
+    assert page.evaluate("document.fonts.check('italic 700 40px \"Archivo Narrow\"')"), 'Archivo Narrow did not load'
+    assert page.evaluate("typeof window.BG.create === 'function'"), 'bg.js did not load'
+    csp = page.evaluate("fetch('/').then(r => r.headers.get('content-security-policy'))") or ''
+    assert "default-src 'self'" in csp and "connect-src 'self'" in csp, f'CSP header missing: {csp!r}'
+
+
+PACK_DRAW = """async () => {
+  const pack = window.BG_PACKS.find(p => p.id === 'heatmap');
+  let first = BG.STUDIO_FROM;
+  for (const p of window.BG_PACKS) { if (p === pack) break; first += p.frames.length; }
+  const out = [];
+  for (const [palName, palette] of Object.entries(pack.palettes)) {
+    for (let i = 0; i < pack.frames.length; i++) {
+      const c = document.createElement('canvas'); c.width = 270; c.height = 480;
+      const bg = BG.create(c);
+      const s = { mode: first + i, palette, animate: true, loop: 3600, grain: .35, angle: 0,
+                  bloom: 0, fringe: 0, vig: 0, light: 0, grainSize: 1 };
+      const start = performance.now();
+      let drawn = false;
+      while (!drawn && performance.now() - start < 3000) {
+        drawn = bg.draw(s, 3 / 3600 * Math.PI * 2);
+        if (!drawn) await new Promise(r => requestAnimationFrame(r));
+      }
+      const ctx = document.createElement('canvas').getContext('2d');
+      ctx.canvas.width = 270; ctx.canvas.height = 480; ctx.drawImage(c, 0, 0);
+      const d = ctx.getImageData(0, 0, 270, 480).data;
+      let sum = 0, sq = 0; const n = d.length / 4;
+      for (let k = 0; k < d.length; k += 4) {
+        const l = (.2126 * d[k] + .7152 * d[k + 1] + .0722 * d[k + 2]) / 255; sum += l; sq += l * l;
+      }
+      const mean = sum / n;
+      out.push({ look: pack.names[i], palName, drawn, sd: Math.sqrt(sq / n - mean * mean) });
+      bg.release();
+    }
+  }
+  return out;
+}"""
+
+
+@check
+def pack_draws_every_look(page):
+    open_page(page)
+    result = page.evaluate(PACK_DRAW)
+    bad = [r for r in result if not r['drawn'] or r['sd'] <= 0.02]
+    assert len(result) == 18 and not bad, f'flat or undrawn looks: {bad}'
+
+
+# ---------- runner ----------
+
+def run(names):
+    server = None
+    if 'RECAP_BASE' not in os.environ:
+        server = serve.make_server()
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+    origin = '{0.scheme}://{0.netloc}'.format(urlparse(BASE))
+    failed = 0
+    with sync_playwright() as p:
+        browser = p.chromium.launch(channel='chrome', args=['--autoplay-policy=no-user-gesture-required'])
+        for name in names:
+            ctx = browser.new_context(viewport={'width': 1280, 'height': 900}, accept_downloads=True)
+            ctx.grant_permissions(['clipboard-read', 'clipboard-write'], origin=origin)
+            page = ctx.new_page()
+            problems = []
+            page.on('console', lambda m: m.type == 'error' and problems.append('console: ' + m.text))
+            page.on('pageerror', lambda e: problems.append('page error: ' + str(e)))
+            page.on('request', lambda r: not r.url.startswith((origin, 'data:', 'blob:'))
+                    and problems.append('off-origin request: ' + r.url))
+            try:
+                CHECKS[name](page)
+                if problems:
+                    raise AssertionError('; '.join(problems[:5]))
+                print(f'PASS {name}')
+            except Exception as e:  # report every failure and keep going
+                failed += 1
+                print(f'FAIL {name}: {str(e)[:600]}')
+            ctx.close()
+        browser.close()
+    if server:
+        server.shutdown()
+    print(f'{len(names) - failed}/{len(names)} passed')
+    return failed
+
+
+if __name__ == '__main__':
+    wanted = sys.argv[1:] or list(CHECKS)
+    unknown = [n for n in wanted if n not in CHECKS]
+    if unknown:
+        sys.exit(f'unknown checks: {unknown}')
+    sys.exit(1 if run(wanted) else 0)
