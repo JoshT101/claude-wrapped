@@ -1,4 +1,4 @@
-// Heat map pack (03-12-2026), made for the Claude recap and headed for jjt-canvas NEW.
+// Heat map pack (03-12-2026), made for Claude wrapped and headed for jjt-canvas NEW.
 // A flowing 'thermal' field: seven colour stops with short ramps between long plateaus, so the
 // bands read like a heat map. Six looks, ported from the recap spike and mockup-v3:
 // flood, edge glow, burst, rings, globe, and a quiet field for charts to sit on.

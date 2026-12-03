@@ -2,7 +2,7 @@
 // so whatever short script Claude writes gives the same answer on any machine.
 // Copy rules: Australian English, no em dashes, single JSON block back.
 
-export const PROMPT = `Make my 2026 Claude recap. Reply with one JSON block and nothing else.
+export const PROMPT = `Make my Claude wrapped for 2026. Reply with one JSON block and nothing else.
 
 1. Use the best source you have.
 - If you can read files and run commands here (Claude Code), count my real usage from Claude Code's own records and set "source" to "local-records". Find its config directory yourself. The CLAUDE_CONFIG_DIR environment variable can move it, and it differs on Windows, Mac and Linux. Use its stats file (stats-cache.json) if there is one, then add any days after its lastComputedDate by counting the session logs in its projects folder. If there is no stats file, count the session logs. Write one short script that only reads and counts, show it to me before you run it, and never change or delete anything. Don't read whole logs into this chat. For topics, read a sample of about 40 of my own messages.

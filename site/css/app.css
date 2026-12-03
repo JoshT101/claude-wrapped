@@ -1,4 +1,4 @@
-/* Claude recap: a dark shell around the story. Tokens are jjt-canvas kit.css (dark theme);
+/* Claude wrapped: a dark shell around the story. Tokens are jjt-canvas kit.css (dark theme);
    buttons are its roll-button, switches its switches.html, the text box its float-input. */
 :root {
   --bg: #161617; --card: #1E1E21; --fg: #F2F0EA; --muted: #A4A29B; --faint: #6B6B73;
@@ -84,6 +84,7 @@ h2 { font-size: 28px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1
 .how { color: var(--muted); font-size: 14px; max-width: 400px; }
 .how summary { cursor: pointer; color: var(--fg); font-weight: 600; }
 .how p { margin-top: 8px; }
+.how a { color: var(--fg); text-underline-offset: 3px; }
 .sample { min-width: 0; }
 .sample figcaption { color: var(--faint); font-size: 13px; text-align: center; margin-top: 10px; }
 

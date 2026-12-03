@@ -1,5 +1,5 @@
 // Everything about the product's identity lives here, so a rename is one file.
-export const NAME = 'Claude recap';
+export const NAME = 'Claude wrapped';
 export const YEAR = 2026;
 export const CREDIT = '@jjtresidder';
 export const CREDIT_URL = 'https://x.com/jjtresidder';

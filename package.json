@@ -1,5 +1,5 @@
 {
-  "name": "claude-recap",
+  "name": "claude-wrapped",
   "private": true,
   "type": "module",
   "scripts": {

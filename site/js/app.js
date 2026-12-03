@@ -171,7 +171,7 @@ $('save-video').addEventListener('click', async () => {
   const fill = $('video-progress').firstElementChild;
   try {
     const out = await exportVideo(renderer, music?.buffer ?? null, (f, total) => fill.style.setProperty('transform', `scaleX(${f / total})`));
-    const file = [new File([out.blob], `claude-recap-${YEAR}.mp4`, { type: 'video/mp4' })];
+    const file = [new File([out.blob], `claude-wrapped-${YEAR}.mp4`, { type: 'video/mp4' })];
     if (!out.hasAudio) { $('video-note').textContent = "This browser can't add music, so the video is silent."; $('video-note').hidden = false; }
     // a phone's share sheet needs a fresh tap after a long export, so the button becomes 'Share video'
     if (canShareFiles(file)) { video = file; setLabel(btn, 'Share video'); }
@@ -195,7 +195,7 @@ $('save-images').addEventListener('click', async () => {
   btn.disabled = true;
   const blobs = await exportPngs(renderer);
   showSummaryCard();
-  const files = blobs.map((b, i) => new File([b], `claude-recap-${YEAR}-${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
+  const files = blobs.map((b, i) => new File([b], `claude-wrapped-${YEAR}-${String(i + 1).padStart(2, '0')}.png`, { type: 'image/png' }));
   btn.disabled = false;
   if (canShareFiles(files)) { images = files; setLabel(btn, 'Share images'); }
   else await saveFiles(files);
