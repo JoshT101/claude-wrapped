@@ -55,3 +55,6 @@ export function midSentence(topic) {
   const first = topic.split(' ')[0];
   return /[A-Z]/.test(first.slice(1)) ? topic : topic.charAt(0).toLowerCase() + topic.slice(1);
 }
+
+// Share card heading. Always the year: the intro already says when the data starts.
+export const shareTitle = recap => `My ${YEAR} with ${recap.ai}`;

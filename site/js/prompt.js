@@ -17,7 +17,7 @@ export const PROMPT = `Make my Claude wrapped for 2026. Reply with one JSON bloc
 - The stats file's per-model totals (modelUsage) cover all time. For each model, work out its 2026 fraction: its daily tokens dated 2026 ÷ all its daily tokens (dailyModelTokens). Multiply its totals by that fraction, then add the extra days you counted from the logs.
 - models: each model's share of 2026 output tokens, top three, with names like "Opus 5.5".
 - tokens: 2026 input, output, cache-write and cache-read tokens added together. apiCostUSD: each model's costUSD times its 2026 fraction, added together. Use null if there is no stats file.
-- longestSession: its length in minutes and its number of messages.
+- longestSession: the session with the most active time. Add up the gaps between its messages but leave out any gap over 30 minutes, so a session reopened on a later day does not count the time away. Give those minutes and its number of messages.
 
 3. Describe me.
 - topTopics: my three biggest topics, each with a typical ask in my own words.

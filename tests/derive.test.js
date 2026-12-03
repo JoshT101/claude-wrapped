@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { parseReply } from '../site/js/parse.js';
-import { periodLabel, coveredDays, isEstimated, fmtBig, fmtUSD, fmtHour, fmtDuration, plural, midSentence } from '../site/js/derive.js';
+import { periodLabel, coveredDays, isEstimated, fmtBig, fmtUSD, fmtHour, fmtDuration, plural, midSentence, shareTitle } from '../site/js/derive.js';
 
 const recap = name => parseReply(fs.readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8')).recap;
 
@@ -46,4 +46,10 @@ test('a topic mid-sentence keeps its acronyms', () => {
   assert.equal(midSentence('iOS apps'), 'iOS apps');
   assert.equal(midSentence('A'), 'a');
   assert.equal(midSentence(''), '');
+});
+
+test('the share card names the year even when the data starts mid-year', () => {
+  // 'since 12 November' read as 'My since 12 November with Claude'
+  assert.equal(shareTitle(recap('short-history.json')), 'My 2026 with Claude');
+  assert.equal(shareTitle(recap('claude-code.json')), 'My 2026 with Claude');
 });

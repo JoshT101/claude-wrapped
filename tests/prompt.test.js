@@ -30,3 +30,8 @@ test('real replies from Claude parse', { skip: replies.length === 0 && 'no priva
     assert.deepEqual(r.warnings, [], `${f}: ${r.warnings.join('; ')}`);
   }
 });
+
+test('a resumed session is measured by active time, not by first to last message', () => {
+  // a real reply gave 24,878 minutes (17 days) for one session that was reopened day after day
+  assert.ok(PROMPT.includes('leave out any gap over 30 minutes'));
+});

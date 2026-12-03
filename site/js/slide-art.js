@@ -2,7 +2,7 @@
 // Copy follows Josh's voice rules: Australian English, no em dashes, single quotes.
 import { YEAR, CREDIT, FONT_COND } from './config.js';
 import { textLayer, canvasLayer, wrapLines, W } from './layers.js';
-import { fmtCount, fmtBig, fmtUSD, fmtHour, fmtDuration, plural, isEstimated, periodLabel, coveredDays, midSentence } from './derive.js';
+import { fmtCount, fmtBig, fmtUSD, fmtHour, fmtDuration, plural, isEstimated, periodLabel, coveredDays, midSentence, shareTitle } from './derive.js';
 
 // The heat-map pack's palettes, and the text colours that sit on each
 const PALETTES = () => window.BG_PACKS.find(p => p.id === 'heatmap').palettes;
@@ -131,7 +131,7 @@ export function buildSlide(gl, spec, recap) {
       break;
     }
     case 'share': {
-      layers.push(T({ lines: [`My ${periodLabel(recap) === String(YEAR) ? YEAR : periodLabel(recap)} with ${recap.ai}`], size: 60, y: 330, anim: blurIn(.3) }));
+      layers.push(T({ lines: [shareTitle(recap)], size: 60, y: 330, anim: blurIn(.3) }));
       const cells = [
         [recap.messages, 'messages', fmtCount], [recap.activeDays, 'active days', fmtCount],
         [recap.longestStreakDays, 'day streak', fmtCount], [recap.tokens, 'tokens', fmtBig], [recap.sessions, 'sessions', fmtCount],
