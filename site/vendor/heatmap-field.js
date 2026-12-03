@@ -78,7 +78,7 @@ void main(){ vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y; vec2 p = (uv - .5
   // Heat globe: a turning thermal globe with a soft halo, fading up as it arrives
   { L: 3600, src: `
 void main(){ vec2 uv = gl_FragCoord.xy/R; float asp = R.x/R.y; vec2 p = (uv - .5)*vec2(asp, 1.);
-  vec2 c = p - vec2(0., .17); float Rg = .3, d = length(c); vec3 col;
+  vec2 c = p - vec2(0., .15); float Rg = .24, d = length(c); vec3 col;   // smaller than the mockup's, so it clears the top pill
   if (d < Rg){
     float z = sqrt(Rg*Rg - d*d);
     float lon = atan(c.x, z) + T*.12, lat = asin(clamp(c.y/Rg, -1., 1.));

@@ -2,3 +2,4 @@
 *.woff2 binary
 *.m4a binary
 *.png binary
+site/vendor/bg.js -text

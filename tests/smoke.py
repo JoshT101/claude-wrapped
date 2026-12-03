@@ -34,7 +34,7 @@ def open_page(page, fixture=None, ua=None):
         page.add_init_script(f'window.__RECAP_TEST__ = {{ recap: {recap} }};')
     page.goto(BASE + '/')
     if fixture:
-        page.wait_for_function('window.__recap && window.__recap.ready', timeout=15000)
+        page.wait_for_function('() => window.__recap && window.__recap.ready', timeout=15000)
 
 
 # ---------- checks ----------
@@ -90,6 +90,77 @@ def pack_draws_every_look(page):
     result = page.evaluate(PACK_DRAW)
     bad = [r for r in result if not r['drawn'] or r['sd'] <= 0.02]
     assert len(result) == 18 and not bad, f'flat or undrawn looks: {bad}'
+
+
+FRAME_STATS = """async (t) => {
+  // compares the frame with and without layers, inside the box that holds this slide's own layers
+  const r = window.__recap.renderer, stage = r.canvas;
+  const own = r.debugLayerState(t).filter(l => !l.chrome);
+  const x0 = Math.max(0, Math.floor(Math.min(...own.map(l => l.rect[0])))), y0 = Math.max(0, Math.floor(Math.min(...own.map(l => l.rect[1]))));
+  const x1 = Math.min(1080, Math.ceil(Math.max(...own.map(l => l.rect[0] + l.rect[2])))), y1 = Math.min(1920, Math.ceil(Math.max(...own.map(l => l.rect[1] + l.rect[3]))));
+  const grab = () => {
+    const small = document.createElement('canvas'); small.width = 270; small.height = 480;
+    small.getContext('2d').drawImage(stage, 0, 0, 270, 480);
+    const box = document.createElement('canvas'); box.width = x1 - x0; box.height = y1 - y0;
+    box.getContext('2d').drawImage(stage, x0, y0, box.width, box.height, 0, 0, box.width, box.height);
+    return [small.getContext('2d').getImageData(0, 0, 270, 480).data, box.getContext('2d').getImageData(0, 0, box.width, box.height).data];
+  };
+  r.showLayers = true; const drawn = r.render(t); const [small, withText] = grab();
+  r.showLayers = false; r.render(t); const [, without] = grab(); r.showLayers = true;
+  let lum = 0; for (let k = 0; k < small.length; k += 4) lum += (.2126 * small[k] + .7152 * small[k + 1] + .0722 * small[k + 2]) / 255;
+  let changed = 0;
+  for (let k = 0; k < withText.length; k += 4) {
+    if (Math.max(Math.abs(withText[k] - without[k]), Math.abs(withText[k + 1] - without[k + 1]), Math.abs(withText[k + 2] - without[k + 2])) > 40) changed++;
+  }
+  return { drawn, mean: lum / (small.length / 4), changed: changed / (withText.length / 4) };
+}"""
+
+
+@check
+def renders_every_slide(page):
+    open_page(page, fixture='claude-code')
+    n = page.evaluate('window.__recap.slides.length')
+    assert n == 10, f'expected 10 slides, got {n}'
+    bad = []
+    for i in range(n):
+        st = page.evaluate(FRAME_STATS, i * 5 + 3.4)
+        if not st['drawn'] or not (0.03 < st['mean'] < 0.8) or st['changed'] < 0.01:
+            bad.append((i, st))
+    assert not bad, f'slides that did not render properly: {bad}'
+
+
+@check
+def blur_then_sharp(page):
+    open_page(page, fixture='claude-code')
+    first = page.evaluate('window.__recap.renderer.debugLayerState(5).filter(l => !l.chrome)[0]')
+    early = page.evaluate(f"window.__recap.renderer.debugLayerState(5 + {first['at']} + .1).filter(l => !l.chrome)[0]")
+    late = page.evaluate(f"window.__recap.renderer.debugLayerState(5 + {first['at']} + .6).filter(l => !l.chrome)[0]")
+    assert early['lod'] > late['lod'] and early['alpha'] < late['alpha'], f'{early} vs {late}'
+
+
+@check
+def worst_case_fits(page):
+    open_page(page, fixture='worst-case')
+    over = page.evaluate("""() => { const r = window.__recap.renderer, out = [];
+      for (let i = 0; i < window.__recap.slides.length; i++)
+        for (const l of r.debugLayerState(i * 5 + 3.4)) if (l.drawW > l.maxW + .5) out.push([i, l.text, l.drawW, l.maxW]);
+      return out; }""")
+    assert not over, f'layers wider than allowed: {over}'
+
+
+@check
+def chatgpt_title(page):
+    open_page(page, fixture='chatgpt')
+    texts = page.evaluate('window.__recap.renderer.debugLayerState(1).filter(l => l.chrome).map(l => l.text)')
+    assert '2026 with ChatGPT' in texts, texts
+
+
+@check
+def estimated_label(page):
+    open_page(page, fixture='claude-ai')
+    i = page.evaluate("window.__recap.slides.findIndex(s => s.id === 'volume')")
+    texts = page.evaluate(f'window.__recap.renderer.debugLayerState({i} * 5 + 3.4).map(l => l.text)')
+    assert any(t.startswith('About') for t in texts) and 'Estimated by Claude' in texts, texts
 
 
 # ---------- runner ----------
