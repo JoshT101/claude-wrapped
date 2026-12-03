@@ -23,16 +23,18 @@ export function parseReply(text) {
 }
 
 // Every outermost {...} that parses as a JSON object, in order.
-// A '{' that never closes, or that doesn't parse, is skipped one character at a time,
-// so a stray brace in prose can't swallow the real object after it.
+// A balanced block that doesn't parse (like the prompt's own template) is skipped whole,
+// so objects nested inside it are never mistaken for a recap. A '{' that never closes
+// is skipped one character at a time, so a stray brace in prose can't swallow the real object.
 function findObjects(text) {
   const found = [];
   let i = text.indexOf('{');
   while (i !== -1) {
     const end = matchBrace(text, i);
-    const obj = end === -1 ? null : tryParse(text.slice(i, end + 1));
-    if (obj) { found.push(obj); i = text.indexOf('{', end + 1); }
-    else i = text.indexOf('{', i + 1);
+    if (end === -1) { i = text.indexOf('{', i + 1); continue; }
+    const obj = tryParse(text.slice(i, end + 1));
+    if (obj) found.push(obj);
+    i = text.indexOf('{', end + 1);
   }
   return found;
 }
